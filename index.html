@@ -26,10 +26,10 @@
  <div id="story">
   <button id="picture" aria-label="물방울 떨어뜨리기">
     <canvas id="stage" width="1080" height="1080"></canvas><span id="fx" aria-hidden="true"></span>
-    <svg class="torn" viewBox="0 0 800 25" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0,14 Q52,9 83,13T230,11Q328,18 410,12C490,6 570,19 639,12Q736,17 800,8V25H0Z"/></svg>
+    <svg class="torn" viewBox="0 0 800 25" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 14Q98 -3 228 12T508 11Q670 -1 800 13V25H0Z"/></svg>
   </button>
   <article id="panel">
-   <div class="topline"><button id="chapters"></button><button id="undo" aria-label="앞 장면"></button></div>
+   <div class="topline"><button id="chapters"></button><div id="steps" role="img"></div><button id="undo" aria-label="앞 장면"></button></div>
    <div id="page" tabindex="-1" aria-live="polite"></div>
   </article>
  </div>

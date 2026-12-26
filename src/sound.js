@@ -9,7 +9,7 @@ export function soundtrack(asset) {
   })
   const water = new Audio(asset('assets/audio/drop.mp3'))
   water.preload='auto'
-  let ctx, settings, running=false, suspended=false, outside=false, fade, last=0
+  let ctx, settings, away=false, started=false, running=false, suspended=false, outside=false, fade, last=0
   const notes=new Set(), timers=new Set()
   function levels() {
     cancelAnimationFrame(fade)
@@ -22,16 +22,21 @@ export function soundtrack(asset) {
     }
     if(changing) fade=requestAnimationFrame(levels)
   }
-  function stop(){
-    for(const t of [...tracks,water]) t.pause()
+  function clear(){
+    water.pause()
     for(const a of notes) try{a.stop()}catch{}
     timers.forEach(clearTimeout);timers.clear()
+  }
+  function stop(){
+    clear()
+    for(const t of tracks)t.pause()
     cancelAnimationFrame(fade)
     if(ctx?.state==='running')ctx.suspend().catch(()=>{})
     running=false
   }
   function begin(){
-    if(!settings.sound||suspended||document.hidden)return
+    if(!settings.sound||suspended||document.hidden||away)return
+    started=true
     if(!ctx&&window.AudioContext)try{ctx=new AudioContext()}catch{}
     if(ctx?.state==='suspended')ctx.resume().catch(()=>{})
     if(running)return
@@ -78,9 +83,11 @@ export function soundtrack(asset) {
       f.forEach((x,i)=>tone(x,delay+i*.19,.95,.071,1,.022))
     }
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(!suspended)begin()})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(started&&!suspended)begin()})
   window.addEventListener('pagehide',stop)
-  return {begin,stop,cue,
+  window.addEventListener('moro-pause',()=>{away=true;stop()})
+  window.addEventListener('moro-resume',()=>{away=false;if(started)begin()})
+  return {begin,stop,clear,cue,
     room(out){outside=out;if(running)levels()},
     set(options){settings=options;if(!settings.sound)stop();else if(running)levels()},
     hush(on){suspended=on;if(on)stop();else begin()}

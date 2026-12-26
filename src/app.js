@@ -5,8 +5,9 @@ import { soundtrack } from './sound.js'
 import { theatre } from './stage.js'
 import { photoStudio } from './camera.js'
 
-const packaged=window.MORO_PACKAGE
-const asset=file=>packaged?.files[file]||'./'+file
+import { bindStage } from './game/input.js'
+
+const asset=file=>'./'+file
 const page=$('#page'),scene=$('#story'),screen=$('#other'),notice=$('#notice')
 const art={},sound=soundtrack(asset)
 let state,stage,episodes,openCamera,playing=false,tab='story',photo=null,labels=[]
@@ -34,7 +35,7 @@ function save(){
 function sync(){
   const pref=state.preferences
   const b=$('#audio')
-  b.replaceChildren(icon(pref.sound?'on':'off'),pref.sound?'소리 켬':'소리 끔')
+  b.replaceChildren(icon(pref.sound?'on':'off'),'')
   b.setAttribute('aria-pressed',pref.sound)
   b.setAttribute('aria-label',pref.sound?'소리 끄기':'소리 켜기')
   document.body.classList.toggle('still',pref.still)
@@ -46,8 +47,7 @@ function toggle(){
   if(state.preferences.sound)sound.cue('water')
 }
 function settings(){
- if(playing){playing=false;stage.cancel();sound.stop();render()}
-  const box=panel('환경 설정'),prefs=state.preferences
+ const box=panel('환경 설정'),prefs=state.preferences
   function option(k,text,fn){
     const b=button(box,'',()=>{prefs[k]=!prefs[k];sync();save();paint();fn()},'item')
     function paint(){b.replaceChildren(text);add(b,'strong',prefs[k]?'켬':'끔');b.setAttribute('aria-pressed',prefs[k])}
@@ -60,10 +60,10 @@ function settings(){
     v.oninput=()=>{prefs[k]=+v.value;sound.set(prefs);save()}
     v.onchange=()=>{if(k==='effects')sound.cue('ceramic')}
   }
-  option('still','움직임 줄이기',()=>{if(tab==='story')render()})
+  option('still','움직임 줄이기',()=>{if(tab==='story'&&!playing)render()})
   add(box,'p','그림은 멈추고 장면만 바뀌어요. 소리를 꺼도 대사와 이야기는 그대로예요.','hint')
   add(box,'hr');add(box,'h3','이 기기에 남는 것')
-  add(box,'p','이야기 진도, 선택, 표에 넣은 말과 생활 기록을 이 브라우저에 보관해요. 공용 기기에서는 다른 사용자가 볼 수 있어요. 사진 산책의 사진은 직접 저장할 때만 파일로 남아요.','hint')
+  add(box,'p','이야기 진도, 선택, 표에 넣은 말과 생활 기록을 이 기기에 보관해요. 공용 기기에서는 다른 사용자가 볼 수 있어요. 사진 산책의 사진은 직접 저장할 때만 파일로 남아요.','hint')
   add(box,'h3','쉬어 가고 싶을 때')
   add(box,'p','이 게임은 일상의 작은 시도를 돕는 이야기예요. 진단이나 치료를 제공하지 않아요. 집이나 바깥이 안전하지 않다면 활동을 멈추고, 원할 때 믿는 사람이나 지역 정신건강복지센터에 도움을 요청해요.','hint')
   button(box,'저장한 내용 모두 지우기',()=>{
@@ -107,18 +107,23 @@ function nav(){
    const node=event.target.closest('button')
    if(node&&node.id!=='audio'&&node.id!=='settings'&&!node.closest('dialog'))sound.begin()
  },true)
- $('#picture').onclick=()=>{
-    if(playing)return
-    if(state.position.n===1&&!state.position.i)return next()
-    const first=$('#page .action')
-    if(first&&first.dataset.advance)first.click()
-    else{stage.effect(state.position.n<6?'nod':'tap');sound.cue('water')}
+ bindStage($('#picture'),stage,next)
+ window.moroBack=()=>{
+   const dialog=document.querySelector('dialog[open]')
+   if(dialog)dialog.close()
+   else if(playing)$('#page .soft').click()
+   else if(tab!=='story')go('story')
+   else return false
+   return true
  }
+
 }
 function go(key){
  if(playing){playing=false;stage.cancel();sound.stop();render()}
  if(key==='camera'){openCamera();return}
  tab=key
+ document.body.dataset.tab=key
+ $('#nav').style.setProperty('--current',labels.findIndex(l=>l[0]===key))
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',key===b.dataset.tab?'page':'false'))
  screen.replaceChildren();screen.hidden=key==='story';scene.hidden=!screen.hidden
  if(key==='story')render()
@@ -138,9 +143,9 @@ function next(){
  if(playing)return
  const {n,i}=state.position
  if(n===1&&i===0)sound.begin()
- else sound.cue('flip')
  state.position.i++
  save();render()
+ if(n!==1||i>0)sound.cue('flip')
 }
 // Reserve the controls' actual height. Long text and large accessibility fonts can still scroll.
 function fit(){
@@ -151,9 +156,9 @@ function fit(){
  const padding=getComputedStyle($('#panel'))
  const content=Array.from(page.children).reduce((sum,a)=>sum+a.offsetHeight,0)+
    parseFloat(getComputedStyle(page).rowGap)*Math.max(0,page.children.length-1)
- const available=windowHeight-$('header').offsetHeight-$('#nav').offsetHeight-notice.offsetHeight-$('#chapters').offsetHeight-
-   parseFloat(padding.paddingBottom)-parseFloat(padding.paddingTop)-content-12
- picture.style.setProperty('--fit',Math.round(Math.min(picture.clientWidth,Math.max(198,available)))+'px')
+ const available=windowHeight-$('#nav').offsetHeight-notice.offsetHeight-$('#chapters').offsetHeight-
+   parseFloat(padding.paddingBottom)-parseFloat(padding.paddingTop)-content-(windowHeight<700?31:14)
+ picture.style.setProperty('--fit',Math.round(Math.min(picture.clientWidth*1.15,windowHeight*.57,Math.max(220,available)))+'px')
 }
 new MutationObserver(fit).observe(page,{childList:true,subtree:true})
 window.addEventListener('resize',fit)
@@ -172,10 +177,18 @@ function render(){
  if(!pages[i])state.position.i=i=0
  const v=pages[i]
  updateScene()
- $('#chapters').replaceChildren(String(n).padStart(2,'0')+'화　'+e.title,icon('list'))
+ const chapters=$('#chapters')
+ chapters.replaceChildren()
+ add(chapters,'span',String(n).padStart(2,'0')+'화','number')
+ add(chapters,'b',e.title)
+ const steps=$('#steps')
+ steps.replaceChildren()
+ const total=pages.length+(n!==12&&!pages.some(p=>p.part==='response')&&state.answers[n]===undefined?1:0)
+ steps.setAttribute('aria-label',(i+1)+' / '+total)
+ for(let k=0;k<total;k++)add(steps,'i','',k===i?'now':k<i?'past':'')
  $('#undo').disabled=i===0
- $('#picture').setAttribute('aria-label',n===1&&!i?'한 방울 떨어뜨리기':'그림에 손 대기')
- stage.show(n,i,state.answers[n],state.preferences.still,v.part==='response'||(v.part==='end'&&n!==11))
+ $('#picture').setAttribute('aria-label',n===1&&!i?'한 방울 떨어뜨리기':v.beat==='roll'?'연필을 끌어 보세요. 아래 조절 막대로도 움직일 수 있어요.':'모로에게 인사하기')
+ stage.show(n,v,state.answers[n],state.preferences,state.taps,state.rhythm||.67)
  if(n===12&&i===0)return captions()
  if(n===12&&i===1)return offerTicket()
  say(page,v.text,v.voice)
@@ -190,10 +203,14 @@ function render(){
     const label=add(actions,'label','그릇','thread')
     const slider=add(label,'input');slider.setAttribute('aria-label','실을 풀거나 당겨 연필 움직이기');slider.type='range';slider.min=0;slider.max=100;slider.value=0
     add(label,'span','창턱')
+    stage.bindSlider(slider)
     slider.oninput=()=>{stage.scrub(slider.value/100)}
     slider.onchange=()=>{sound.begin();sound.cue('paper')}
-    button(actions,'연필로 먼저 해 보기',()=>{slider.value=0;stage.effect('roll')},'choice')
+    button(actions,'연필 다시 굴리기',()=>{slider.value=0;stage.effect('roll')},'choice')
  }
+ if(v.beat==='walk')button(actions,'귤 뒤로 한 번 더',()=>stage.effect('walk'),'choice')
+ if(v.beat==='turn')button(actions,'종이 문 다시 열어 보기',()=>stage.effect('turn'),'choice')
+ if(v.beat==='answer')button(actions,'한 번 더 들어 보기',()=>stage.effect('answer'),'choice','drop')
  if(n===7&&i===2)button(actions,'다시 한번 폴짝',()=>stage.effect('hop'),'choice')
  if(n===15&&i===0)button(actions,'영화 한 칸으로 바라보기',()=>stage.effect('frame'),'choice','film')
  if(n===16&&i===0)button(actions,'이 장면에 모로 놓기',()=>go('camera'),'choice','camera')
@@ -204,6 +221,7 @@ function render(){
  if(n===18&&v.text==='톡.')ic='drop'
  const advance=button(actions,label,next,'action',ic)
  advance.dataset.advance='true'
+ if(ic==='arrow')advance.querySelector('svg').classList.add('next')
  if(n===1&&i===0)button(actions,'조용히 바라보기',()=>{state.preferences.sound=false;sync();next()},'soft')
  if(n===1&&i===1)button(actions,'한 번 더 보기',()=>stage.effect('rain'),'soft')
 }
@@ -221,9 +239,6 @@ function respond(n,k,label=''){
  if(n===8&&k===-1){state.taps=2;state.rhythm=.67}
  if(n===8&&k!==-1){
    state.taps=k===0?2:1
-   stage.effect('tap')
-   if(k===0)sound.cue('step',.37)
-   sound.cue('ceramic',.85)
  }
  next()
 }
@@ -409,12 +424,12 @@ function movie(fromStory,short=false,view='table'){
  button(page,'상영 마치기',()=>{sound.stop();end()},'soft')
 }
 async function boot(){
- const keys=['window','night','orange','door','park','table','moro','bench',...Array.from({length:6},(_,i)=>'moro-'+i)]
+ const keys=['window','orange','door','park','table','moro','bench',...Array.from({length:6},(_,i)=>'moro-'+i)]
  for(let key of keys){
   const img=art[key]=new Image()
   img.src=asset('assets/art/'+key+'.webp')
  }
- const data=packaged?.episodes||(await (await fetch('./src/episodes.json')).json())
+ const data=await (await fetch('./src/episodes.json')).json()
  episodes=data
  episodes[3].choices.push(['연습','“이상하다. 그건 지금 좀 해 보고 싶어요. 저 연필로 먼저 해 봐도 돼요?”'],['높이','“네. 이쪽에선 그냥 집인데, 저쪽에선 벽이잖아요.”'],['내 말','“잠깐 옆에 앉아 있을래요?”'])
  state=load();sync();warning()
@@ -427,10 +442,10 @@ async function boot(){
  motion.addEventListener?.('change',event=>{
    state.preferences.still=event.matches;sync();save();if(tab==='story'){if(playing){stage.cancel();playing=false;sound.stop()}render()}
  })
- if(!packaged&&'serviceWorker' in navigator&&isSecureContext)
+ if(!window.MoroAndroid&&'serviceWorker' in navigator&&isSecureContext)
    navigator.serviceWorker.register('./sw.js').catch(()=>{})
 }
 boot().catch(err=>{
  console.error(err);notice.hidden=false
- notice.textContent='장면을 열지 못했어요. 내려받은 단일 파일을 브라우저로 열거나 연결을 확인해 주세요.'
+ notice.textContent='장면을 열지 못했어요. 앱을 다시 열거나 연결을 확인해 주세요.'
 })

@@ -84,16 +84,17 @@ function openCamera(){
 }
 
 $('#back').onclick=()=>cam.close()
-cam.onclose=()=>{sound.hush(false);stopCam();arriving=false;from=sample;$('#pick').value='';pctx.clearRect(0,0,1200,1200)}
+cam.onclose=()=>{hold=false;sound.hush(false);stopCam();arriving=false;from=sample;$('#pick').value='';pctx.clearRect(0,0,1200,1200)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cam.open&&(media||vdo.srcObject))backToSample()})
 window.addEventListener('pagehide',stopCam)
+window.addEventListener('moro-pause',()=>{if(cam.open&&media)backToSample()})
 $('#suggest').onclick=()=>setIdea(from===sample||from===bench?(idea===3?1:idea+1):(idea===2?3:idea===3?4:idea===4?5:2))
 $('#cent').onclick=()=>{arriving=false;pos=[.5,.62];redraw()}
 $('#flip').onclick=()=>{arriving=false;dir=-dir;redraw()}
 $('#size').oninput=()=>{arriving=false;redraw()}
 const place=e=>{const r=photo.getBoundingClientRect();pos=[(e.clientX-r.x)/r.width,(e.clientY-r.y)/r.height];arriving=false;redraw()}
-photo.onpointerdown=e=>{hold=true;photo.setPointerCapture(e.pointerId);place(e)}
-photo.onpointermove=e=>{if(hold)place(e)}
+photo.onpointerdown=e=>{if(!e.isPrimary)return;hold=true;photo.setPointerCapture(e.pointerId);place(e)}
+photo.onpointermove=e=>{if(hold&&e.isPrimary)place(e)}
 photo.onpointercancel=photo.onpointerup=photo.onlostpointercapture=()=>hold=false
 photo.onkeydown=e=>{const d={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[e.key];if(d){e.preventDefault();arriving=false;pos=pos.map((p,i)=>p+d[i]);redraw()}}
 $('#use').onclick=async()=>{
@@ -131,6 +132,13 @@ $('#take').onclick=()=>{
  photo.toBlob(blob=>{
  shutter=false
  if(!blob||!cam.open){tip.textContent='저장할 수 없어요. 다시 시도해 주세요.';return}
+ if(window.MoroAndroid){
+   const reader=new FileReader()
+   reader.onload=()=>{if(cam.open)window.MoroAndroid.savePicture(reader.result.split(',')[1])}
+   reader.readAsDataURL(blob)
+   tip.textContent='사진 파일을 보관할 곳을 골라 주세요.'
+   return
+ }
  let link=document.createElement('a'),url=URL.createObjectURL(blob)
  link.download='Moro-'+Date.now()+'.jpg';link.href=url;link.textContent='사진 열기';link.style.color='#195444';link.target='_blank';link.rel='noopener'
  tip.textContent='사진 한 장을 만들었어요.　';tip.append(link);link.click()

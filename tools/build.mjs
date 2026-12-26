@@ -1,9 +1,8 @@
-// Emit the static PWA and a self-contained, file:// compatible edition from the same source.
+// Stage separate game modules for the PWA and offline Android asset package.
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
-const text=f=>fs.readFileSync(f,'utf8')
 const walk=p=>fs.readdirSync(p,{withFileTypes:true}).flatMap(d=>d.isDirectory()?walk(p+'/'+d.name):[p+'/'+d.name]).sort()
 const assets=walk('assets'),src=walk('src')
 const files=['index.html','manifest.webmanifest',...assets,...src]
@@ -42,17 +41,7 @@ self.addEventListener('fetch',e=>{
   })())
 })`
 fs.writeFileSync('sw.js',worker+'\n')
+fs.rmSync('dist/app',{recursive:true,force:true})
 fs.mkdirSync('dist/app',{recursive:true})
 for(const file of [...files,'sw.js'])fs.cpSync(file,'dist/app/'+file)
-const data={episodes:JSON.parse(text('src/episodes.json')),files:{}}
-for(const f of assets){
- const mime=f.endsWith('.mp3')?'audio/mpeg':f.endsWith('.png')?'image/png':'image/webp'
- data.files[f]='data:'+mime+';base64,'+fs.readFileSync(f).toString('base64')
-}
-const scripts=['ui','model','daily','sound','stage','camera','app'].map(n=>text('src/'+n+'.js')
- .replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n;\n')
-const out=text('index.html').replace(/<link rel="(manifest|icon|apple-touch-icon)".*>/g,'')
- .replace(/<link rel="stylesheet" href="\.\/(.*?)">/g,(_,p)=>'<style>'+text(p)+'</style>')
- .replace(/<script type="module".*<\/script>/,()=>'<script>\n"use strict";window.MORO_PACKAGE='+JSON.stringify(data).replaceAll('<','\\u003c')+';\n;(()=>{'+scripts+'})();\n</script>')
-fs.writeFileSync('dist/Moro.html',out)
-console.log('PWA',hash,files.length,'files. Standalone',Buffer.byteLength(out),'bytes.')
+console.log('Game',hash,files.length,'files in dist/app')

@@ -1,3 +1,4 @@
+import { direct } from './game/director.js'
 export const storageKey='sori.moro.v1'
 export const fresh=(reduce=false)=>({
   position:{n:1,i:0}, answers:{}, ticket:'', back:'', watched:[], goal:'', intention:null,
@@ -13,7 +14,7 @@ export function buildPages(e, answer, memory) {
   const n=e.n
   let before=e.pre
   if(n===4&&memory[3]===-1)before=before.replace(/^[^\n]+/,'나는 그릇 옆으로 몸을 낮춰요.\n모로와 눈높이가 같아질 때까지.')
-  if(n===12)return [{part:'subtitles',text:'현관에서 돌아오는 장면에\n자막을 붙여요.'},{part:'ticket',text:'노란 가방에서 종이 한 귀퉁이가 삐져나와요.'},{part:'end',text:'모로가 연필을 내려놓고\n이번에는 자기가 귤을 보는 척해요.'}]
+  if(n===12)return direct(n,[{part:'subtitles',text:'현관에서 돌아오는 장면에\n자막을 붙여요.'},{part:'ticket',text:'노란 가방에서 종이 한 귀퉁이가 삐져나와요.'},{part:'end',text:'모로가 연필을 내려놓고\n이번에는 자기가 귤을 보는 척해요.'}])
   if(n===17)before=before.replace('그다음은 우리가 골라 둔 한 칸이에요.',memory[9]===0?'컵 손잡이 밑으로 그늘이 지나가요.':'그다음은 우리가 남겨 둔 한 칸이에요.')
   paragraphs(before,'lead')
   pages.at(-1).part='ask'
@@ -27,7 +28,7 @@ export function buildPages(e, answer, memory) {
     '@“저 조그만 점이 제 첫 발자국이에요. 놓칠 뻔했어요.”')
   paragraphs(after,'tail')
   pages.at(-1).part='end'
-  return pages
+  return direct(n,pages)
 }
 export function captionDifference(a,b){
   const clean=t=>t.replace(/[\s.。]/g,'')

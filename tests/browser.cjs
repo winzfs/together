@@ -1,9 +1,8 @@
 const {chromium}=require('playwright')
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict')
-const {pathToFileURL}=require('node:url')
 const {spawn}=require('node:child_process'),{once}=require('node:events')
 process.chdir(path.join(__dirname,'..'))
-const app=pathToFileURL(path.resolve('dist/Moro.html')).href
+const app='http://127.0.0.1:4267/'
 const errors=[]
 async function test(){
  const dir=process.env.SNAP_DIR
@@ -35,16 +34,50 @@ async function test(){
  await p.waitForSelector('#page .action');await check('조금 더 낮은')
  await p.context().setOffline(false)
  await p.click('#audio')
- await p.click('#settings');await p.locator('#inside button').nth(1).click();await p.click('#close')
+ await p.click('#settings')
+ const reduced=p.locator('#inside button').nth(1)
+ await reduced.click();assert.equal((await state()).preferences.still,true)
+ await reduced.click();assert.equal((await state()).preferences.still,false)
+ await p.click('#close')
  await chapter(1)
- const tapNext=async()=>p.locator('#page .action').first().click()
+ async function tapNext(){
+   await p.locator('#page .action').first().click()
+ }
  for(let turn=0;turn<220;turn++){
   let {position:{n,i}}=await state()
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
   if(process.env.DEBUG_PAGES)console.log("page",n,i)
   let txt=await p.innerText('#page')
+
   if(n===18&&txt.includes('우리 영화 다시 보기'))break
   if(i===0)await snap('ch'+n)
+  if(n===5&&i===0){
+    // Pull the painted pencil down the curve and back, using the same crop as the player.
+    const box=await p.locator('#picture').boundingBox(),side=Math.max(box.width,box.height)
+    const point=(x,y)=>[box.x+(box.width-side)*.5+x*side/1254,box.y+(box.height-side)*.65+y*side/1254]
+    await p.mouse.move(...point(615,534));await p.mouse.down()
+    await p.mouse.move(...point(889,1030),{steps:6})
+    assert.ok(Number(await p.inputValue('.thread input'))>=99)
+    await p.mouse.move(...point(615,534),{steps:6});await p.mouse.up()
+    assert.ok(Number(await p.inputValue('.thread input'))<=1)
+    await p.locator('#picture').tap()
+    assert.equal((await state()).position.i,0)
+    await click('연필 다시 굴리기')
+  }
+  if(n===7&&i===2){
+    await p.click('#settings')
+    const canvasHash=()=>p.evaluate(()=>{
+      const pixel=document.querySelector('#stage').getContext('2d').getImageData(0,0,1080,1080).data
+      let hash=1
+      for(let k=0;k<pixel.length;k+=157)hash=(hash*31+pixel[k])|0
+      return hash
+    })
+    const frozen=await canvasHash()
+    await p.waitForTimeout(350);assert.equal(await canvasHash(),frozen)
+    await p.click('#close');await p.waitForTimeout(270)
+    assert.notEqual(await canvasHash(),frozen)
+    await snap('leap')
+  }
   if(n===4&&txt.includes('같이 궁리')){
     await click('다른 말 건네기');await click('눈 딱 감고 폴짝 뛰면 되지 않을까?');await check('열일곱');await click('어디가 제일 걱정돼?')
     await click('다른 말 건네기')
@@ -56,7 +89,7 @@ async function test(){
     await click('직접 박자 찍기');await click('톡');await click('톡');await click('이 소리 쓰기');continue
   }
   if(n===12&&i===0){
-    await click('모로는 신발 앞까지 갔다.')
+    await p.waitForTimeout(175);await click('모로는 신발 앞까지 갔다.')
     await p.locator('#page input').fill('나는 고작 신발 앞까지 갔다')
     await click('두 줄 나란히 보기');await snap('captions')
     await click('너한텐 그 말 붙이기 싫어');await click('내 자막에서도 두 글자 지우기');await click('이대로 두기');continue
@@ -66,7 +99,7 @@ async function test(){
     await p.locator('#inside input').fill('나도 그래도 돼')
     await click('뒷면에 남기기');continue
   }
-  if(txt.includes('첫 영화 3초 상영')){await click('첫 영화 3초 상영');await p.waitForTimeout(3300);await click('이야기만 이어 보기');continue}
+  if(txt.includes('첫 영화 3초 상영')){await click('첫 영화 3초 상영');await p.waitForSelector('#page:not(:has(:text("상영 마치기")))');await click('이야기만 이어 보기');continue}
   if(txt.includes('우리 영화 편집하고 틀기')){assert((await state()).answers[6]===1);await click('이야기만 이어 보기');continue}
   if(await p.locator('#page .action').count())await tapNext()
   else await p.locator('#page .choice').first().click()
@@ -99,7 +132,7 @@ async function test(){
  assert(fs.statSync(await download.path()).size>30000)
  await p.click('#frameFilm');await check('내가 고른 사진')
  await click('불 끄고 상영하기');await p.waitForTimeout(5500);await snap('film')
- await p.waitForTimeout(2000);await check('내가 남긴 날')
+ await p.waitForSelector('#other:not([hidden])');await check('내가 남긴 날')
  assert(!(await p.evaluate(()=>JSON.stringify(localStorage))).includes('base64'))
  await p.click('#settings');await click('저장한 내용 모두 지우기');await click('모두 지우고 첫 장면으로')
  assert.equal(await state(),null)
@@ -107,12 +140,23 @@ async function test(){
  await p.setViewportSize({width:320,height:620})
  await click('조용히 바라보기');await chapter(4)
  for(let i=0;i<5;i++)await tapNext()
- await click('말없이 곁에 있기');await tapNext();await check('글씨 없는 표')
+ await p.waitForTimeout(165);await click('말없이 곁에 있기');await tapNext();await check('글씨 없는 표')
  await chapter(12);await click('여백으로 남겨 두기');await check('빈 표')
- await chapter(16);await nav('camera')
+ await chapter(6)
+ await tapNext();await tapNext();await click('말없이 곁에 있기')
+ assert.equal(await p.getAttribute('#stage','data-beat'),'try')
+ await tapNext();assert.equal(await p.getAttribute('#stage','data-beat'),'return')
+ await p.click('#undo');assert.equal(await p.getAttribute('#stage','data-beat'),'try')
+ await snap('small')
+ await p.setViewportSize({width:412,height:892});await chapter(7)
+ await tapNext();await tapNext();await tapNext();await click('말없이 곁에 있기')
+ assert.equal(await p.getAttribute('#stage','data-beat'),'walk')
+ await p.waitForTimeout(2520);await snap('peek')
+ await p.setViewportSize({width:1120,height:760});await chapter(16);await snap('wide')
+ await p.setViewportSize({width:320,height:620});await nav('camera')
  await p.click('#back');await p.reload();await p.waitForSelector('#page .action');await check('벤치에 앉는 법')
  assert.deepEqual(errors,[])
- console.log('OK: 18 episodes, both builds, offline refresh, silent branch, ticket and captions, plans, journal, camera, export, movie, reset.')
+ console.log('OK: 18 episodes, module build, pointer drag, pause and resume, offline refresh, silent branch, ticket and captions, plans, journal, camera, export, movie, reset.')
  }finally{await b?.close();server.kill()}
 }
 test().catch(e=>{console.error(e,errors);process.exitCode=1})
