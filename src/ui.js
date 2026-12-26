@@ -40,14 +40,14 @@ export function field(parent,title,placeholder='',value=''){
 }
 export function panel(title){
   const sheet=$('#sheet'),box=$('#inside')
-  box.replaceChildren();$('#heading').textContent=title
+  box.className='';box.replaceChildren();$('#heading').textContent=title
   if(!sheet.open)sheet.showModal()
   sheet.scrollTop=0
   return box
 }
 export function closePanel(){$('#sheet').close()}
 export function say(p,text,voice=false){
-  const box=add(p,'div')
+  const box=add(p,'div','',voice?'line spoken':'line')
   if(voice)add(box,'span','모로','speaker')
   return add(box,'p',text,'say'+(text.length>42?' long':'')+(voice?' moro':''))
 }

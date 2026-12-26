@@ -1,3 +1,4 @@
+import {drawFin} from './fin.js'
 import {clip,tau} from './geometry.js'
 
 // Local rig in 280 drawing units. Each moving part has a different pivot.
@@ -91,10 +92,7 @@ export function makeMoro(c){
         ink('M-31 -7Q-26 12 5 10Q30 10 34 -9','#c3680d',2)
         oval(4,-1,4.8,5,'#a95b13')
       })
-      part(16,11,-.25+.12*flutter-.34*nod-1.3*wave,()=>{
-        paint('M18 -19C0 -34 -38 -2 -39 22Q-39 43 -7 36C21 31 40 -5 18 -19Z','#d5f6ef','#70bcd2')
-        ink('M12 -6Q-15 2 -24 10M10 5Q-7 10 -23 19M4 17L-18 27','#4d90c0',2.5)
-      })
+      drawFin(c,paper,t,swim,nod,wave)
       const eyeY=-2+look*5
       oval(-44,14,13.5,12.5,'#ff9670')
       if(mood==='smile'||blink<.11)ink('M-81 -1Q-71 -16 -62 -3','#171935',4.5)

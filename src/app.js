@@ -1,3 +1,5 @@
+import { artIcon } from './game/illustrations.js'
+import { background } from './game/director.js'
 import { $,icon,add,button,field,panel,closePanel,say,details,row,stack } from './ui.js'
 import { fresh,storageKey,buildPages,captionDifference } from './model.js'
 import { daily,journal } from './daily.js'
@@ -80,6 +82,7 @@ function settings(){
 }
 function contents(){
  const box=panel('두 번째 톡')
+ box.className='reels'
  add(box,'p','어느 장면이든 먼저 읽어도 돼요. 실제 활동을 하지 않아도 마지막까지 볼 수 있어요.','hint')
  let list
  for(const ch of episodes){
@@ -88,13 +91,19 @@ function contents(){
      list=add(box,'div','','list');list.dataset.chapter=ch.chapter
    }
    const b=row(list,ch.title,()=>{closePanel();jump(ch.n)},String(ch.n).padStart(2,'0'))
+   const thumb=add(b,'img')
+   thumb.src=art[background(ch.n)].src
+   thumb.alt=''
+   b.prepend(thumb)
+   if(state.watched.includes(ch.n))b.classList.add('read')
    if(ch.n===state.position.n)b.setAttribute('aria-current','step')
  }
 }
 function nav(){
+ $('#index').prepend(artIcon('board'))
  labels=[['story','이야기','book'],['daily','작은 걸음','leaf'],['camera','사진 산책','camera'],['journal','기록장','journal']]
  for(const [key,text,ic] of labels){
-   const b=button($('#nav'),text,()=>go(key),'',ic);b.dataset.tab=key
+   const b=button($('#nav'),text,()=>go(key),'');b.dataset.tab=key;b.prepend(artIcon(ic))
  }
  $('#settings').append(icon('settings'));$('#settings').onclick=settings
  $('#index').onclick=$('#chapters').onclick=contents
@@ -123,7 +132,7 @@ function go(key){
  if(key==='camera'){openCamera();return}
  tab=key
  document.body.dataset.tab=key
- $('#nav').style.setProperty('--current',labels.findIndex(l=>l[0]===key))
+
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',key===b.dataset.tab?'page':'false'))
  screen.replaceChildren();screen.hidden=key==='story';scene.hidden=!screen.hidden
  if(key==='story')render()
@@ -149,18 +158,21 @@ function next(){
 }
 // Reserve the controls' actual height. Long text and large accessibility fonts can still scroll.
 function fit(){
+ if(!state)return // fonts.ready and viewport changes can precede the episode fetch
  const picture=$('#picture')
  if(tab!=='story'||matchMedia('(min-width:865px)').matches){picture.style.removeProperty('--fit');return}
- const windowHeight=window.innerHeight
  page.classList.toggle('tight',page.querySelectorAll('button').length>2||!!page.querySelector('input,.long,.ticket'))
- const padding=getComputedStyle($('#panel'))
- const content=Array.from(page.children).reduce((sum,a)=>sum+a.offsetHeight,0)+
-   parseFloat(getComputedStyle(page).rowGap)*Math.max(0,page.children.length-1)
- const available=windowHeight-$('#nav').offsetHeight-notice.offsetHeight-$('#chapters').offsetHeight-
-   parseFloat(padding.paddingBottom)-parseFloat(padding.paddingTop)-content-(windowHeight<700?31:14)
- picture.style.setProperty('--fit',Math.round(Math.min(picture.clientWidth*1.15,windowHeight*.57,Math.max(220,available)))+'px')
+ const css=getComputedStyle($('#panel')),gap=parseFloat(getComputedStyle(page).rowGap)
+ const content=Array.from(page.children).reduce((sum,a)=>sum+a.offsetHeight,0)+gap*Math.max(0,page.children.length-1)
+ const frame=['marginTop','marginBottom','borderTopWidth','borderBottomWidth','paddingTop','paddingBottom']
+   .reduce((sum,prop)=>sum+parseFloat(css[prop]),0)
+ const needed=frame+$('.topline').offsetHeight+content+5
+ const available=window.innerHeight-$('#nav').offsetHeight-notice.offsetHeight-needed
+ const zoom=state.position.n<=6?1.26:1.14
+ picture.style.setProperty('--fit',Math.floor(Math.min(picture.clientWidth*zoom,window.innerHeight*.68,Math.max(210,available)))+'px')
 }
 new MutationObserver(fit).observe(page,{childList:true,subtree:true})
+document.fonts?.ready.then(fit)
 window.addEventListener('resize',fit)
 page.addEventListener('toggle',fit,true)
 function updateScene(showFrame=true){
@@ -178,13 +190,14 @@ function render(){
  const v=pages[i]
  updateScene()
  const chapters=$('#chapters')
- chapters.replaceChildren()
+ chapters.replaceChildren(artIcon('star'))
  add(chapters,'span',String(n).padStart(2,'0')+'화','number')
  add(chapters,'b',e.title)
  const steps=$('#steps')
  steps.replaceChildren()
  const total=pages.length+(n!==12&&!pages.some(p=>p.part==='response')&&state.answers[n]===undefined?1:0)
  steps.setAttribute('aria-label',(i+1)+' / '+total)
+ add(steps,'span',(i+1)+' / '+total,'count')
  for(let k=0;k<total;k++)add(steps,'i','',k===i?'now':k<i?'past':'')
  $('#undo').disabled=i===0
  $('#picture').setAttribute('aria-label',n===1&&!i?'한 방울 떨어뜨리기':v.beat==='roll'?'연필을 끌어 보세요. 아래 조절 막대로도 움직일 수 있어요.':'모로에게 인사하기')
@@ -221,9 +234,16 @@ function render(){
  if(n===18&&v.text==='톡.')ic='drop'
  const advance=button(actions,label,next,'action',ic)
  advance.dataset.advance='true'
- if(ic==='arrow')advance.querySelector('svg').classList.add('next')
- if(n===1&&i===0)button(actions,'조용히 바라보기',()=>{state.preferences.sound=false;sync();next()},'soft')
- if(n===1&&i===1)button(actions,'한 번 더 보기',()=>stage.effect('rain'),'soft')
+ if(ic==='arrow'){
+   advance.querySelector('svg').remove()
+   advance.append(artIcon('star'))
+ }
+ if(actions.childElementCount===1&&!playing){
+   actions.classList.add('turn-page')
+   if(n!==1||i>1)actions.prepend(artIcon('boat'))
+ }
+ if(n===1&&i===0)button(actions,'조용히 바라보기',()=>{state.preferences.sound=false;sync();next()},'soft','off')
+ if(n===1&&i===1)button(actions,'한 번 더 보기',()=>stage.effect('rain'),'soft','back')
 }
 function bag(){
  const box=panel('모로의 가방')

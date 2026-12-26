@@ -1,3 +1,4 @@
+import {aboveRim} from '../water.js'
 import {clip,smooth,mix,arc,track,tau,S} from '../geometry.js'
 import {stepTimes} from '../director.js'
 
@@ -36,20 +37,15 @@ export function peek(env,e){
   c.save();c.beginPath();c.ellipse(970,868,165,143,-.06,0,tau);c.clip();coverImage(art.orange);c.restore()
 }
 function edge(env,frame){
-  const {actor,c,rings,dot}=env
+  const {actor,c,rings}=env
   const {t,beat,e,n,still}=frame
   const dive=beat==='dive'?smooth(e/.48):0
   const thump=beat==='heart'?arc((e% .33)/.33)*(1-smooth((e-.78)/.21)):0
   const peek=beat==='nose'||beat==='heart'?smooth(e/.6):0
-  c.save();c.beginPath();c.moveTo(0,0);c.lineTo(700,0);c.lineTo(700,505);c.quadraticCurveTo(550,617,0,596);c.clip()
-  actor(399+peek*26+8*Math.sin(t),627+9*Math.sin(2*t)-peek*44+thump*13+dive*246,330,{
+  aboveRim(c,'orange',()=>actor(399+peek*26+8*Math.sin(t),627+9*Math.sin(2*t)-peek*44+thump*13+dive*246,330,{
     right:true,shadow:false,swim:true,look:n===4?1:0,lean:n===4?-.2* smooth(e/.85):0,
     wave:beat==='pulse'?.55:0,hatTilt:beat==='shy'?.53:0
-  })
-  c.restore()
-  dot(399,555,155,3,'#f4f8d6bd')
-  rings(still?1:(t%4)+.01,398,527,206,.085,.54)
-  if(beat==='dive')rings(e-.29,405,531,252,.12,1)
+  }))
   if(n===3)rings((t%5),392,783,147,.46,.71)
   if(beat==='shade'){
     c.fillStyle='#8d451639';c.beginPath();c.ellipse(mix(678,310,e/2),716,235,71,-.27,0,tau);c.fill()
@@ -57,7 +53,7 @@ function edge(env,frame){
   if(beat==='paper'||beat==='ticket')env.ticket(668,545,.74,-.19)
 }
 function departure(env,frame){
-  const {actor,leaf,rings}=env
+  const {actor,leaf}=env
   const {n,beat,e}=frame
   if(beat==='try'){
     const h=clip((e-.12)/.81),p=clip((e-.64)/.68)
@@ -70,7 +66,7 @@ function departure(env,frame){
     if(p<1)actor(mix(460,617,(1-p)*1.85)+85*arc(p),1073-517*p,262,{air:true,hat:false,lift:265*arc(p),shadow:false})
     else edge(env,{...frame,e:e-.75})
     if(p<1)leaf(mix(677,475,p),1047-640*p-177*arc(p),-.7+p*.5,1.25)
-    marks(env,e+.56,true);rings(e-.74,423,531,213,.12,1)
+    marks(env,e+.56,true)
   }else if(n===6){
     edge(env,frame)
     if(['look','blush'].includes(beat))marks(env,1,true)
@@ -91,7 +87,6 @@ function departure(env,frame){
       mood:p<1?'wow':beat==='feet'?'curious':'smile',look:1
     })
     if(beat==='hop'){
-      rings(e-.18,463,515,181,.1,.93)
       for(let i=0;i<5;i++){
         const q=clip((e-1.06-i*.015)/.34)
         if(q>0&&q<1)env.pearl(661+q*(i-2)*61,1073-arc(q)*(45+17*(i%3)),5,1)
@@ -108,9 +103,7 @@ function theatreLights(env,frame){
  c.fillStyle=glow;c.fillRect(0,0,S,S)
  for(let i=0;i<13;i++)dot(755+(i*79)%452,265+(i*67)%185,3,5,'rgba(255,229,146,'+(.58+.33*Math.sin(t*1.3+i))+')')
  const end=['hat','chair'].includes(beat)
- c.save();c.beginPath();c.rect(0,0,687,557);c.clip()
- actor(395,612+9*Math.sin(t*1.9),325,{hat:!end,shadow:false,swim:true,look:1,wave:beat==='touch'?.74:0})
- c.restore()
+ aboveRim(c,'orange',()=>actor(395,612+9*Math.sin(t*1.9),325,{hat:!end,shadow:false,swim:true,look:1,wave:beat==='touch'?.74:0}))
  if(n===17&&beat!=='night'){
    c.save();c.translate(801,268);c.rotate(-.06)
    c.shadowColor='#fff7d5';c.shadowBlur=18;c.fillStyle='#ffefc3';c.fillRect(-15,-15,375,287)

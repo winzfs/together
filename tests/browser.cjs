@@ -13,7 +13,7 @@ async function test(){
  b=await chromium.launch({executablePath:process.env.MORO_BROWSER||undefined,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-gpu','--no-zygote','--disable-dev-shm-usage','--disable-software-rasterizer','--disable-accelerated-2d-canvas','--font-render-hinting=none']})
  const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true})
  p.setDefaultTimeout(5000)
- p.on('pageerror',e=>errors.push(String(e)))
+ p.on('pageerror',e=>errors.push(e.stack||String(e)))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  const click=t=>p.getByText(t,{exact:true}).first().click()
  const snap=async n=>{if(dir){await p.waitForTimeout(330);await p.screenshot({path:path.join(dir,n+'.png'),fullPage:true})}}
@@ -23,7 +23,12 @@ async function test(){
  async function chapter(n){
   await p.click('#index');await p.locator('#inside .item').nth(n-1).click()
  }
- await p.goto('http://127.0.0.1:4267/');await p.waitForSelector('#page .action')
+ // A resize or font load can fire before the first episode arrives.
+ await p.route('**/src/episodes.json',async route=>{
+   await p.evaluate(()=>window.dispatchEvent(new Event('resize')))
+   await route.continue()
+ },{times:1})
+ await p.goto(app);await p.waitForSelector('#page .action')
  await snap('start')
  await p.evaluate(async()=>{await navigator.serviceWorker.ready})
  await click('한 방울, 톡')
@@ -39,6 +44,24 @@ async function test(){
  await reduced.click();assert.equal((await state()).preferences.still,true)
  await reduced.click();assert.equal((await state()).preferences.still,false)
  await p.click('#close')
+ await chapter(2)
+ for(const [width,height] of [[412,782],[320,620],[390,844]]){
+   await p.setViewportSize({width,height})
+   await p.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1)
+   await snap('bowl'+width)
+   const layout=await p.evaluate(()=>{
+     const tabs=Array.from(document.querySelectorAll('nav button'))
+     const title=document.querySelector('#chapters b')
+     const primary=document.querySelector('#page .action')
+     return {
+       tabs:tabs.every(b=>b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1),
+       oneLine:title.offsetHeight<=parseFloat(getComputedStyle(title).lineHeight)+1,
+       button:primary.getBoundingClientRect().bottom<document.querySelector('nav').getBoundingClientRect().top
+     }
+   })
+   assert.deepEqual(layout,{tabs:true,oneLine:true,button:true},'layout at '+width)
+ }
+ await p.click('#index');await snap('reels');await p.click('#close')
  await chapter(1)
  async function tapNext(){
    await p.locator('#page .action').first().click()
@@ -51,6 +74,7 @@ async function test(){
 
   if(n===18&&txt.includes('우리 영화 다시 보기'))break
   if(i===0)await snap('ch'+n)
+  if(n===2&&i===1||n===1&&i===4)await snap('speech'+n)
   if(n===5&&i===0){
     // Pull the painted pencil down the curve and back, using the same crop as the player.
     const box=await p.locator('#picture').boundingBox(),side=Math.max(box.width,box.height)

@@ -1,3 +1,4 @@
+import {paintWater,onWater} from './game/water.js'
 import {painter} from './game/paint.js'
 import {makeMoro} from './game/moro.js'
 import {timeline} from './game/clock.js'
@@ -41,14 +42,14 @@ export function theatre(canvas,art,sound){
    c.fillStyle='#d6dfcc';c.fillRect(0,0,S,S);hit=null
    if(film){project(env,film,elapsed,still);return}
    brush.coverImage(art[background(n)])
+   paintWater(env,current,touch?.wet?{...touch,age:time-touch.at}:null)
    if(n===1)windowScene(env,current)
    else if(n<=8||n>=17)bowl(env,current)
    else outside(env,current)
    brush.light(t,still)
    if(touch&&!still){
      const {x,y,at,wet}=touch,age=time-at
-     if(wet)brush.rings(age,x,y,119,.17,.84)
-     else if(age<.56){
+     if(!wet&&age<.56){
        const a=age/.56
        for(let i=0;i<5;i++){
          const r=23+a*57
@@ -123,9 +124,8 @@ export function theatre(canvas,art,sound){
       (scene.n===18&&scene.beat==='answer'&&Math.hypot(x-391,y-783)<172)){
       effect(scene.beat);return
    }
-   const onFish=hit&&Math.hypot(x-hit.x,y-hit.y)<=hit.r
-     const wet=!onFish&&(scene.n===1?((x-605)/390)**2+((y-815)/56)**2<1:
-       background(scene.n)==='orange'&&x<670&&y>415&&y<554)
+     const onFish=hit&&Math.hypot(x-hit.x,y-hit.y)<=hit.r
+     const wet=!onFish&&onWater(background(scene.n),x,y)
      touch={x,y,at:time,onFish,wet}
      sound.cue(wet?'water':onFish?'step':'paper')
      if(scene.still)draw()

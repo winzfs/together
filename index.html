@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#faf6eb">
+<meta name="theme-color" content="#183d47">
 <meta name="description" content="잎사귀를 쓴 작은 물고기 모로와 짧은 영화 한 편을 만들어요.">
 <title>소리극장 · 두 번째 톡</title>
 <link rel="manifest" href="./manifest.webmanifest">
@@ -11,11 +11,12 @@
 <link rel="apple-touch-icon" href="./assets/art/icon-192.png">
 <link rel="stylesheet" href="./src/app.css">
 <link rel="stylesheet" href="./src/camera.css">
+<link rel="stylesheet" href="./src/theatre.css">
 </head>
 <body>
 <div id="shell">
 <header>
-  <button id="index" class="brand" aria-label="소리극장 목차"><svg viewBox="0 0 36 35" fill="none" stroke-linecap="round" stroke-width="2.25"><path d="M2 23q15 7 32 0M10 30q8 3 16 0" stroke="#245644"/><path fill="#d5783c" d="M18 1C16 5 11 10 11 15a7 7 0 0 0 14 0C25 10 20 5 18 1"/><path d="M15 15q-.3 2 2 3" stroke="#fff1d7" stroke-width="1.4"/></svg>소리극장<span class="chev">⌄</span></button>
+  <button id="index" class="brand" aria-label="소리극장 목차">소리극장</button>
   <div class="bar">
     <button id="audio" aria-pressed="false"></button>
     <button id="settings" aria-label="환경 설정"></button>
@@ -26,9 +27,20 @@
  <div id="story">
   <button id="picture" aria-label="물방울 떨어뜨리기">
     <canvas id="stage" width="1080" height="1080"></canvas><span id="fx" aria-hidden="true"></span>
-    <svg class="torn" viewBox="0 0 800 25" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 14Q98 -3 228 12T508 11Q670 -1 800 13V25H0Z"/></svg>
   </button>
   <article id="panel">
+   <svg id="tide" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#eddfbd" d="M0 14Q19 8 52 32T116 44Q151 27 182 46T280 53Q326 37 395 4L400 97H0Z"/>
+    <path fill="#d3dbc1" d="M0 26Q28 18 70 49L115 57Q168 33 212 55Q320 74 360 29L400 18V96H0Z"/>
+    <path fill="#b0d5cd" d="M0 56Q28 47 87 60T191 54Q226 43 293 59T400 43V95H0Z"/>
+    <path fill="#8ebeb8" d="M0 66Q32 59 70 68T173 69Q196 61 271 76T400 58V95H0Z"/>
+    <g fill="none" stroke="#fffae5" stroke-width="2" stroke-linecap="round">
+      <path d="M6 55Q35 49 79 60T174 58M33 77q33 0 49 4m10-1h13m22-6 18-3m7 0h7m-74-7h12m93-7 13-2"/>
+    </g>
+    <g fill="none" stroke="#68887d" stroke-width="1.9" stroke-linecap="round">
+      <path d="M80 23q5-2 9 2 1-5 7-6M110 12q3-1 6 2 2-4 5-4"/>
+    </g>
+   </svg>
    <div class="topline"><button id="chapters"></button><div id="steps" role="img"></div><button id="undo" aria-label="앞 장면"></button></div>
    <div id="page" tabindex="-1" aria-live="polite"></div>
   </article>

@@ -1,27 +1,17 @@
-import {clip,smooth,tau} from '../geometry.js'
+import {aboveRim} from '../water.js'
+import {clip,smooth} from '../geometry.js'
 export function windowScene(env,frame){
  const {c,dot,seg,pearl,rings,actor}=env
  const {t,beat,still,e}=frame
  const live=beat!=='wait',age=!live?-10:beat==='rain'?e:8
 
  const wet=age-.575
- c.save();c.beginPath();c.ellipse(605,815,391,55.4,0,0,tau);c.clip()
- if(live&&(wet>0||still)){
-  let ft=still?2.7:Math.max(0,wet)
-  c.globalAlpha=still?0:smooth((wet-.065)/.2)*(1-smooth((wet-.76)/.42))*.92
-
-  fish(ft,c,dot,seg)
-  c.globalAlpha=1
-  if(!still){
-    rings(wet,622,817,382,.176,.91);rings(wet-.245,625,818,215,.154,.5)
-    rings(wet-.49,580,818,109,.21,.34)
-  }else{rings(.68,622,817,310,.181,.64)}
+ if(beat==='rain'&&!still&&wet>0&&wet<1.18){
+   c.save()
+   c.globalAlpha=smooth((wet-.065)/.2)*(1-smooth((wet-.76)/.42))*.92
+   fish(wet,c,dot,seg)
+   c.restore()
  }
- if(!still)for(let i=0;i<18;i++){
-  let x=304+((i*73)%612)+7*Math.cos(i+t*1.9),y=849-((i*19.6)%77)+2*Math.sin(t*1.67+i*.52)
-  c.globalAlpha=.08+.50*Math.pow(.5+.5*Math.cos(i+1.73*t),3);seg(x,y,x+4+i%6*2,y-.85,'#fffad4',2.4)
- }
- c.restore()
  if(!live||(age<.31&&!still)){
   let pull=live?smooth(age/.31):0,r=21-2.3*pull+1.1*Math.sin(t*2.85),s=1.065+.13*pull
   let h=29+2*Math.sin(t*2.85)+13*pull
@@ -47,14 +37,9 @@ export function windowScene(env,frame){
 
  const shy=beat==='hide'?smooth(e/.36):beat==='knock'?1-smooth(e/.55):0
  const reveal=beat==='rain'?1-smooth(age/.41)+smooth((age-1.38)/.7):1
- c.save()
- c.beginPath();c.moveTo(180,270);c.lineTo(1030,270);c.lineTo(1030,812)
- c.quadraticCurveTo(650,914,180,821);c.clip()
  const x=768+11*Math.sin(.83*t),y=906+180*(1-reveal)+8*Math.sin(2*t)+31*shy
- actor(x,y,315,{swim:true,shadow:false,mood:beat==='rain'?'wow':beat==='reply'?'smile':'shy',
-   hatTilt:shy*1.92,wave:beat==='wipe'?.57+.4*Math.sin(t*8):0})
- c.restore()
- dot(x,849,101,3,'#f2ffdeac')
+ aboveRim(c,'window',()=>actor(x,y,315,{swim:true,shadow:false,mood:beat==='rain'?'wow':beat==='reply'?'smile':'shy',
+   hatTilt:shy*1.92,wave:beat==='wipe'?.57+.4*Math.sin(t*8):0}))
  if(age>1)rings(age-1.05,639,980,128,.48,.94)
  if(beat==='pair'||beat==='knock')rings((t%4)+.05,639,980,112,.45,.67)
 }
