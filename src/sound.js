@@ -1,0 +1,88 @@
+// All sound starts in a user gesture. Cues follow the same time origin as the canvas.
+export function soundtrack(asset) {
+  const tracks = ['two-taps','garden'].map(file => {
+    const track = new Audio()
+    track.preload = 'none'
+    track.src = asset('assets/audio/' + file + '.mp3')
+    track.loop = true
+    return track
+  })
+  const water = new Audio(asset('assets/audio/drop.mp3'))
+  water.preload='auto'
+  let ctx, settings, running=false, suspended=false, outside=false, fade, last=0
+  const notes=new Set(), timers=new Set()
+  function levels() {
+    cancelAnimationFrame(fade)
+    const mix = [settings.music*.004,settings.effects*(outside?.003:.0011)]
+    let changing=false
+    for(const [i,t] of tracks.entries()){
+      const d=mix[i]-t.volume
+      t.volume=Math.abs(d)<.001?mix[i]:t.volume+d*.08
+      changing ||= Math.abs(d)>.001
+    }
+    if(changing) fade=requestAnimationFrame(levels)
+  }
+  function stop(){
+    for(const t of [...tracks,water]) t.pause()
+    for(const a of notes) try{a.stop()}catch{}
+    timers.forEach(clearTimeout);timers.clear()
+    cancelAnimationFrame(fade)
+    if(ctx?.state==='running')ctx.suspend().catch(()=>{})
+    running=false
+  }
+  function begin(){
+    if(!settings.sound||suspended||document.hidden)return
+    if(!ctx&&window.AudioContext)try{ctx=new AudioContext()}catch{}
+    if(ctx?.state==='suspended')ctx.resume().catch(()=>{})
+    if(running)return
+    running=true
+    for(const t of tracks){t.volume=0;t.play().catch(()=>{running=false})}
+    levels()
+  }
+  function tone(hz,time,length,amp,ratio=1,attack=.006){
+    if(!ctx||!running||!settings.effects)return
+    const o=ctx.createOscillator(),g=ctx.createGain(),at=ctx.currentTime+time
+    o.frequency.setValueAtTime(hz,at)
+    o.frequency.exponentialRampToValueAtTime(hz*ratio,at+length*.7)
+    g.gain.setValueAtTime(.00001,at)
+    g.gain.exponentialRampToValueAtTime(Math.max(.00002,amp*settings.effects/100),at+attack)
+    g.gain.exponentialRampToValueAtTime(.00001,at+length)
+    o.connect(g).connect(ctx.destination)
+    notes.add(o);o.onended=()=>{notes.delete(o);o.disconnect();g.disconnect()}
+    o.start(at);o.stop(at+length+.01)
+  }
+  function cue(kind,delay=0) {
+    if(!running||!settings.effects)return
+    if(kind==='water'){
+      let id=setTimeout(()=>{
+        timers.delete(id);water.volume=settings.effects*.008;water.currentTime=0
+        water.play().catch(()=>{})
+      },Math.max(0,delay*1000-24))
+      timers.add(id)
+    }
+    if(kind==='ceramic'){
+      for(const [r,d,v] of [[1,.78,.15],[2.65,.39,.041],[4.29,.17,.012]]) tone(541*r,delay,d,v,1,.002)
+      tone(285,delay,.1,.02,.75)
+    }
+    if(kind==='step'||kind==='paper'){
+      const f=kind==='step'?244:382
+      tone(f,delay,.12,.083,.62,.003)
+      tone(f*2.8,delay,.055,.044,.77,.002)
+    }
+    if(kind==='flip'&&performance.now()-last>110){
+      last=performance.now()
+      tone(610,delay,.095,.028,.69);tone(860,delay+.042,.087,.014,.85)
+    }
+    if(kind==='home'||kind==='hop'){
+      const f=kind==='hop'?[392,493.88]:[493.88,392,293.66]
+      f.forEach((x,i)=>tone(x,delay+i*.19,.95,.071,1,.022))
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(!suspended)begin()})
+  window.addEventListener('pagehide',stop)
+  return {begin,stop,cue,
+    room(out){outside=out;if(running)levels()},
+    set(options){settings=options;if(!settings.sound)stop();else if(running)levels()},
+    hush(on){suspended=on;if(on)stop();else begin()}
+  }
+}

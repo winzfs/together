@@ -1,0 +1,31 @@
+#cam .head{height:56px;display:flex;align-items:center;justify-content:space-between;font-family:Book,'Noto Serif CJK KR',serif;letter-spacing:-.65px}
+#cam .head b{font-size:19px;font-weight:500}
+#cam .head button{font-family:Gothic,sans-serif;font-size:14px;min-width:68px;min-height:45px;display:flex;align-items:center;justify-content:center}
+.frame{position:relative;aspect-ratio:1;width:100%;margin:0 auto;overflow:hidden;background:#d1dfd6}
+#photo{touch-action:none;cursor:move}
+#kind{position:absolute;pointer-events:none;top:13px;left:15px;font-size:12px;background:#172d24c7;color:#fff;padding:5px 11px;border-radius:14px}
+.cameraPanel{padding:0 6% max(16px,env(safe-area-inset-bottom))}
+.camline,.controls,.tools,#buddies{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.camline{min-height:75px;padding:10px 0 8px}
+#poem{font-family:Book,'Noto Serif CJK KR',serif;font-size:clamp(17px,4.8vw,21px);line-height:1.5;letter-spacing:-.85px}
+#suggest,#cent{font-size:13px;min-height:44px;white-space:nowrap;color:var(--main)}
+#suggest{color:#934329}
+#buddies{justify-content:space-between}
+#buddies button{width:17%;border:1.5px solid #e4e3d7;border-radius:17px;aspect-ratio:1;background:#f6f3e9;display:grid;place-items:center}
+#buddies button[aria-pressed=true]{background:#e4eee5;border:2px solid var(--main)}
+#buddies canvas{position:static;width:87%;height:auto}
+.controls{font-size:14px;gap:17px;min-height:50px}
+.controls input{flex:1;accent-color:var(--main);height:34px;min-width:60px}
+.tools button,#take{font-size:15px;min-height:46px;flex:1;border:1px solid #a7b5a8;border-radius:24px}
+#take{margin-top:10px;width:100%;color:white;background:var(--main);font-size:16px;min-height:51px;border:0}
+#tip{font-size:14px;color:var(--sub);text-align:center;min-height:29px;padding-bottom:8px;word-break:keep-all}
+.legal{font-size:12px;color:var(--sub);margin-top:12px;text-align:center;word-break:keep-all}
+@media(max-height:780px){.frame{width:min(100%,max(265px,calc(100dvh - 429px)))}.camline{min-height:63px}#buddies button{max-width:53px}}
+#cam{width:min(100vw,480px);border-radius:10px;max-height:100dvh;scrollbar-width:none}
+#cam .head{padding:0 2%}
+#cam .head button{min-width:53px}
+#photo{width:100%;height:100%;display:block}
+#frameFilm{margin-top:8px;font-size:14px;min-height:44px}
+#buddies button{overflow:hidden}
+#buddies canvas{display:block}
+#cam .tools button,#cam #take{text-align:center}
