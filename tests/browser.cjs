@@ -95,8 +95,26 @@ async function test(){
   if(process.env.DEBUG_PAGES)console.log("page",n,i)
   let txt=await p.innerText('#page')
 
+  if(await p.locator('#story.movie').count()){
+    if(n===8&&i===0){
+      await click('잠시 멈춤')
+      const frozen=await p.locator('.reel-track div').getAttribute('style')
+      await p.waitForTimeout(200)
+      assert.equal(await p.locator('.reel-track div').getAttribute('style'),frozen)
+      await click('이어 보기');await click('처음부터')
+    }
+    await snap('projection'+n+'-'+i)
+    await p.waitForSelector('#story:not(.movie)',{timeout:15000})
+    continue
+  }
+  if(await p.locator('[data-motion="moving"]').count()){
+    await p.waitForSelector('[data-motion="moving"]',{state:'hidden'})
+    continue
+  }
   if(n===18&&txt.includes('우리 영화 다시 보기')){await snap('end');break}
   if(n===17&&i===2)await snap('cup')
+  if(n===13&&i===3||n===14&&i===5||n===10&&i===6)await snap('act'+n)
+  if(n===6&&i===3)await snap('reply6')
   if(i===0)await snap('ch'+n)
   if(n===2&&i===1||n===1&&i===4)await snap('speech'+n)
   if(n===2&&i===1){
@@ -110,15 +128,20 @@ async function test(){
   if(n===5&&i===0){
     // Pull the painted pencil down the curve and back, using the same crop as the player.
     const box=await p.locator('#picture').boundingBox(),side=Math.max(box.width,box.height)
-    const point=(x,y)=>[box.x+(box.width-side)*.5+x*side/1254,box.y+(box.height-side)*.65+y*side/1254]
-    await p.mouse.move(...point(615,534));await p.mouse.down()
-    await p.mouse.move(...point(889,1030),{steps:6})
+    const [ax,ay]=await p.locator('#stage').evaluate(el=>getComputedStyle(el).objectPosition.split(' ').map(s=>parseFloat(s)/100))
+    const point=(x,y)=>[box.x+(box.width-side)*ax+x*side/1254,box.y+(box.height-side)*ay+y*side/1254]
+    await p.mouse.move(...point(603,518));await p.mouse.down()
+    await p.mouse.move(...point(704,1042),{steps:6})
     assert.ok(Number(await p.inputValue('.thread input'))>=99)
-    await p.mouse.move(...point(615,534),{steps:6});await p.mouse.up()
+    await p.mouse.move(...point(603,518),{steps:6});await p.mouse.up()
     assert.ok(Number(await p.inputValue('.thread input'))<=1)
     await p.locator('#picture').tap()
     assert.equal((await state()).position.i,0)
-    await click('연필 다시 굴리기')
+    await check('연필 끝이')
+    await click('다시 해 보기')
+    await click('연필 내려 보내기')
+    await click('여기서 멈추기')
+    await click('장면 넘기기');continue
   }
   if(n===7&&i===2){
     await p.click('#settings')
@@ -134,15 +157,31 @@ async function test(){
     assert.notEqual(await canvasHash(),frozen)
     await snap('leap')
   }
-  if(n===4&&txt.includes('같이 궁리')){
-    await click('다른 말 건네기');await click('눈 딱 감고 폴짝 뛰면 되지 않을까?');await check('열일곱');await click('어디가 제일 걱정돼?')
+  if(n===4&&txt.includes('같이 궁리')&&await p.locator('details').count()){
+    await click('다른 말 건네기');await click('눈 딱 감고 폴짝 뛰면 되지 않을까?');await check('열일곱');await click('어디가 제일 걱정돼?');await check('못 올까 봐요');await click('돌아올 방법을 같이 고르자')
     await click('다른 말 건네기')
     await p.locator('#page input').fill('가방은 내가 들게 <괜찮아>')
     await click('말 건네기');assert.equal((await state()).ticket,'');continue
   }
-  if(n===6&&txt.includes('난 귤을 보고 있을게')){await click('나는 이 끝에서 실을 잡고 있을게');continue}
+  if(n===6&&txt.includes('난 귤을 보고 있을게')&&await p.locator('.acts .choice').count()){
+    await click('그럼 난 실만 볼게. 끝을 잡아 줄까?');continue
+  }
+  if(n===6&&txt.includes('실 천천히 풀기')){
+    await p.locator('.thread input').focus();await p.keyboard.press('End')
+    await check('두 발이 창턱에');await snap('landing')
+    await click('신호 확인하기');continue
+  }
+  if(n===6&&txt.includes('실 감아 올리기')){
+    await snap('signal');await click('실 감아 올리기')
+    await p.waitForTimeout(550);await click('여기서 멈추기');await snap('halfway')
+    const pos=Number(await p.inputValue('.thread input'))
+    assert(pos>0&&pos<100)
+    await p.waitForTimeout(260)
+    assert.equal(Number(await p.inputValue('.thread input')),pos)
+    await click('실 감아 올리기');await click('다음 장면');continue
+  }
   if(n===8&&txt.includes('직접 박자 찍기')){
-    await click('직접 박자 찍기');await click('톡');await click('톡');await click('이 소리 쓰기');continue
+    await click('직접 박자 찍기');await click('톡');await click('다시 찍기');await click('톡');await p.waitForTimeout(330);await click('톡');await click('박자 확인');await snap('beats');await click('이 소리 쓰기');continue
   }
   if(n===12&&i===0){
     await p.waitForTimeout(175);await click('모로는 신발 앞까지 갔다.')
@@ -155,7 +194,7 @@ async function test(){
     await p.locator('#inside input').fill('나도 그래도 돼')
     await click('뒷면에 남기기');continue
   }
-  if(txt.includes('첫 영화 3초 상영')){await click('첫 영화 3초 상영');await p.waitForSelector('#page:not(:has(:text("상영 마치기")))');await click('이야기만 이어 보기');continue}
+  if(txt.includes('첫 영화 다시 보기')){await click('이야기만 이어 보기');continue}
   if(txt.includes('우리 영화 편집하고 틀기')){assert((await state()).answers[6]===1);await click('이야기만 이어 보기');continue}
   if(await p.locator('#page .action').count())await tapNext()
   else await p.locator('#page .choice').first().click()

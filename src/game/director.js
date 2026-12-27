@@ -33,22 +33,20 @@ export function direct(n,pages) {
 }
 export const background=n=>n===1?'window':n<=8||n>=17?'orange':n<=10||n===12?'table':n<=14?'door':'park'
 export const stepTimes=[.26,.53,.8,1.07,1.34,1.61]
-export function score(n,beat,{taps=2,interval=.67}={}){
+export function score(n,beat,{answer}={}){
   const steps=(times)=>times.map(time=>[time,'step'])
   if(beat==='rain')return [[.575,'water'],[1.1,'ceramic']]
-  if(beat==='roll')return [[.04,'paper'],[1,'step']]
+  if(beat==='roll')return [[.04,'paper']]
   if(beat==='hop')return [[.17,'hop'],[1.06,'step']]
-  if(beat==='try')return [[.17,'paper'],[1.32,'step']]
-  if(beat==='return'||beat==='dive')return [[beat==='dive'?.29:.74,'water']]
+  if(beat==='try')return answer===1?[[.58,'paper']]:answer===0?[[.74,'paper'],[1.25,'step'],[1.55,'step']]:[[.58,'paper'],[2.12,'step'],[2.28,'step']]
+  if(beat==='return')return answer===1?[]:[[answer===0?.55:1.53,'water']]
+  if(beat==='dive')return [[.29,'water']]
   if(beat==='walk'||beat==='prints')return steps(stepTimes)
   if(beat==='board'||beat==='cross'||beat==='retreat')return steps(stepTimes.slice(0,4))
   if(beat==='heart')return steps([.16,.49,.82])
-  if(n===8&&beat==='tap')return steps([.25,.64])
-  if(n===8&&beat==='mix')return [...steps(taps===2?[.18,.18+interval]:[.18]),[1.52,'ceramic']]
-  if(beat==='film')return [[.24,'water'],...steps(taps===2?[3.35,3.35+interval]:[3.35]),[4.67,'ceramic']]
+  if(n===8&&beat==='mix')return [[.71,'ceramic']]
   if(n>=14&&['knock','answer'].includes(beat))return [[.15,'ceramic']]
   if(['frame','lower','hat','paper','tickets','erase','wipe'].includes(beat))return [[.2,'paper']]
-  if(beat==='turn')return [[.56,'step']]
   if(beat==='chair')return [[.12,'home']]
   return []
 }

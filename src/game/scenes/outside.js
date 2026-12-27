@@ -1,3 +1,4 @@
+import {footsteps} from './film.js'
 import {smooth,arc,mix,clip,S} from '../geometry.js'
 
 function entrance(env,frame){
@@ -28,15 +29,23 @@ function entrance(env,frame){
  const sparkle=14+10*Math.cos(t*3.5)
  seg(912-sparkle,327,912+sparkle,327,'#fffdd3',4);seg(912,327-sparkle,912,327+sparkle,'#fffdd3',4)
  if(n===13){
-   const paper=['turn','grip','close','length'].includes(beat)
+   const paper=['high','reply','turn','grip','close','length'].includes(beat)
    if(paper){
-     const p=beat==='turn'?arc((e-.38)/1.7):0
+     const p=beat==='turn'&&answer===1?(frame.manual??0):0
      const w=238-(answer===0?46:172)*p
      c.save();c.translate(797,625);c.rotate(-.08)
      c.fillStyle='#fff2b2';c.fillRect(0,0,256,378)
+     if(p>0){
+       c.save();c.globalAlpha=.66*p;c.fillStyle='#fff3a1'
+       c.beginPath();c.moveTo(2,3);c.lineTo(256-w,367);c.lineTo(-308,488);c.lineTo(-389,440);c.closePath();c.fill();c.restore()
+     }
      c.fillStyle='#618c87';c.fillRect(256-w,8,w-8,362)
      c.strokeStyle='#e7d6ad';c.lineWidth=7;c.strokeRect(0,0,256,378)
-     c.translate(281-w,198);c.scale(.56,.56);brass(0,0,p);c.restore()
+     c.translate(281-w,198);c.scale(.56,.56);brass(0,0,p)
+     if(beat==='turn'&&answer===0&&frame.manual===1){
+       dot(39,-15,100,64,'#ffd76172');rings(frame.still?.5:frame.arrivalAge,38,0,150,.84,1)
+     }
+     c.restore()
    }
    actor(653,1011,299,{right:true,look:-1,lift:beat==='glint'?26*arc(e/1.44):0,
      wave:paper?.61:.29,turn:.12})
@@ -44,9 +53,21 @@ function entrance(env,frame){
    const cross=beat==='cross',past=['reply','knock','echo'].includes(beat)
    const p=cross?clip(e/1.07):past?1:0
    const turning=cross?arc((e-1.07)/.42):0
-   actor(511+p*230,1043-p*334,317-98*p,{right:!past&&(!cross||e<1.28),walk:cross&&p<1,
+   // The same folded paper door stays in view as Moro walks around it.
+   function paperDoor(){
+     c.save();c.translate(672,667);c.rotate(-.08)
+     c.fillStyle='#fff0b5';c.fillRect(0,0,242,333)
+     c.fillStyle='#618c87';c.fillRect(12,12,218,309)
+     c.scale(.48,.48);brass(67,348,0);c.restore()
+   }
+   if(p<.54)paperDoor()
+   actor(511+p*301,1043-p*334,317-98*p,{right:!past&&(!cross||e<1.28),walk:cross&&p<1,
      stride:p*4*Math.PI,lift:turning*19,lean:turning*.14,wave:beat==='knock'?arc(e/.3):0})
-   if(beat==='knock')rings(e-.15,797,625,103,.78,.79)
+   if(p>=.54)paperDoor()
+   if(beat==='knock'){
+     rings(frame.still?.74:e-.15,797,625,103,.78,.79)
+     if(frame.manual===1)rings(frame.still?.63:frame.arrivalAge,797,625,174,.9,1)
+   }
  }
 }
 function park(env,frame){
@@ -55,6 +76,17 @@ function park(env,frame){
  if(n===16){
    actor(641,856,311,{seat:true,t:t+arc(frame.gesture/1.4)*.36,shadow:false,mood:beat==='feet'?'curious':'smile',look:-1})
    leaf(1150-108*(t%13),340+Math.sin(t*1.7)*68+t%13*48,t*.7,.57)
+   return
+ }
+ if(frame.answer===1&&['lower','leaf'].includes(beat)){
+   env.coverImage(env.art.window)
+   const progress=beat==='leaf'?1:smooth(e/1.47)
+   const y=264+progress*518
+   c.strokeStyle='#fff4cf';c.lineWidth=18;c.strokeRect(321,y-129,576,247)
+   if(progress>.84){
+     env.rings(still?.65:e-.95,614,815,231,.16,.89)
+     leaf(623+41*Math.sin(.7*t),812+4*Math.cos(2*t),.23,1.29)
+   }
    return
  }
  swoop((t+1)%8,1,still)
@@ -71,13 +103,36 @@ export function outside(env,frame){
  const {actor,pearl,swoop,ticket,dot}=env
  if(n>=15)return park(env,frame)
  if(n===11||n===13||n===14)return entrance(env,frame)
- if(n===9&&beat==='empty')return
+ if(n===9&&['replay','freeze','missed','alone','lens'].includes(beat)){
+   const {c}=env
+   const u=beat==='replay'?frame.manual:1
+   c.save();c.translate(628,507);c.rotate(-.046)
+   c.fillStyle='#fff3d1';c.fillRect(-317,-215,634,440)
+   c.beginPath();c.rect(-296,-194,592,384);c.clip()
+   c.scale(.62,.62);c.translate(-691,-865)
+   footsteps(env,{hits:[.64,.64+frame.interval],silent:true},2.77-2.13*u,still)
+   c.restore()
+ }
+ if(n===9&&beat==='empty'){
+   if(frame.answer!==0){env.c.fillStyle='#fff6e1e8';env.c.fillRect(0,0,S,S)}
+   return
+ }
  if(n===10||n===12){
    swoop((t+1)%8,1,still)
    const erase=['erase','crumbs'].includes(beat)
    ticket(406,735,.81,-.18,n===10?'바다':'')
-   ticket(722,773,.84,.14,n===10&&!erase?'바다':'')
-   if(erase)for(let i=0;i<12;i++)dot(689+i*13,814+Math.sin(i*2)*21+31*smooth(e),5,3,'#426d8d')
+   ticket(722,773,.84,.14,n===10&&!erase?'바다':beat==='crumbs'&&frame.answer===0?'빵집':'')
+   if(beat==='erase'){
+     const u=frame.manual,x=-108+136*u,{c}=env
+     c.save();c.translate(722,773);c.rotate(.14);c.scale(.84,.84)
+     c.save();c.beginPath();c.rect(x,-60,191,120);c.clip()
+     c.font='55px serif';c.fillStyle='#46647a';c.fillText('바다',-99,20);c.restore()
+     c.translate(x,7*Math.sin(26*u));c.rotate(-.4)
+     c.fillStyle='#c36d52';c.fillRect(-15,-46,44,83)
+     c.fillStyle='#f7bb8a';c.fillRect(-19,-50,44,81)
+     c.fillStyle='#607da6';c.fillRect(-19,-50,44,32);c.restore()
+   }
+   if(erase)for(let i=0;i<(beat==='erase'?12*frame.manual:12);i++)dot(689+i*13,814+Math.sin(i*2)*21+31*smooth(e),5,3,'#426d8d')
  }
  if(beat==='lens')pearl(741,888,46)
  actor(571,1099,318,{right:beat!=='away',wave:beat==='erase'?.46+.31*Math.sin(t*7):0})

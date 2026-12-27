@@ -91,6 +91,11 @@ export function makeMoro(c){
         paint('M-33 -15Q-31 -26 -20 -25H25Q35 -25 34 -15Q34 8 7 10Q-31 13 -33 -15Z','#ffd638')
         ink('M-31 -7Q-26 12 5 10Q30 10 34 -9','#c3680d',2)
         oval(4,-1,4.8,5,'#a95b13')
+        if(pose.tether){
+          const matrix=c.getTransform()
+          const px=matrix.a*4-matrix.c+matrix.e,py=matrix.b*4-matrix.d+matrix.f
+          pose.tether(px,py)
+        }
       })
       drawFin(c,paper,t,swim,nod,wave)
       const eyeY=-2+look*5

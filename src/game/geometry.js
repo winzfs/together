@@ -5,8 +5,8 @@ export const mix=(a,b,t)=>a+(b-a)*smooth(t)
 export const arc=p=>4*clip(p)*(1-clip(p))
 export function track(u){
  const v=1-u
- return [615*v**3+3*718*v*v*u+3*732*v*u*u+889*u**3,
-         534*v**3+3*499*v*v*u+3*990*v*u*u+1030*u**3]
+ return [603*v**3+3*736*v*v*u+3*568*v*u*u+704*u**3,
+         538*v**3+3*549*v*v*u+3*996*v*u*u+1062*u**3]
 }
 export function nearest(x,y){
  let best=Infinity,position=0

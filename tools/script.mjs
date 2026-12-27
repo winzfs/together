@@ -11,8 +11,8 @@ for(const e of episodes){
  if(e.variants?.length){
    text+='\n### 선택에 따라 달라지는 문장\n\n'
    for(const v of e.variants){
-     const label=v.answer===-1?'말없이 곁에 있거나 선택 기록이 없을 때':episodes[v.episode-1].choices[v.answer][0]
-     text+='- **'+v.episode+'화 · '+label+'** — '+v.text.replaceAll('\n',' ')+'\n'
+     const label=v.episode==='promise'?['믿어 주기','눈높이를 맞추기'][v.answer]:v.answer===-1?'말없이 곁에 있거나 선택 기록이 없을 때':episodes[v.episode-1].choices[v.answer]?.[0]??'돌아오기 연습'
+     text+='- **'+(v.episode==='promise'?'3':v.episode)+'화 · '+label+'** — '+v.text.replaceAll('\n',' ')+'\n'
    }
  }
  text+='\n### '+goal+'\n\n'+act+'\n\n'+scene+'\n\n이어지는 장면 · '+echo+'\n'

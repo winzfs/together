@@ -21,7 +21,7 @@ export function buildPages(e, answer, memory) {
   let after=e.post
   if(n===4&&answer===-1)after='모로가 글씨 없는 표를 접어요.\n접힌 선이 작은 길처럼 남아요.'
   if(n===17&&memory[6]!==0)after=after.split('\n\n')[0]+'\n\n'+(memory[6]===1?
-    '@“그날 실 끝을 잡아 주셨잖아요.”\n@“한 번도 안 당겼는데, 저 실만 보면 마음이 놓여요.”':
+    '@“그날 실 끝을 잡아 주셨잖아요.”\n@“제가 톡 했더니, 반대쪽에서 실이 살짝 팽팽해졌어요.”':
     '@“저 조그만 점이 제 첫 발자국이에요. 놓칠 뻔했어요.”')
   paragraphs(after,'tail')
   pages.at(-1).part='end'

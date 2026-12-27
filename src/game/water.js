@@ -57,7 +57,7 @@ export function paintWater(env,frame,contact){
         rings(still?1:(t%4)+.01,398,527,206,.085,.54)
       }
       if(beat==='dive')rings(e-.29,405,531,252,.12,1)
-      if(beat==='return')rings(e-.74,423,531,213,.12,1)
+      if(beat==='return')rings(frame.manual==null?e-(frame.answer===0?.55:1.53):frame.arrivalAge,423,531,213,.12,1)
       if(beat==='hop')rings(e-.18,463,515,181,.1,.93)
     }
     if(contact&&!still)rings(contact.age,contact.x,contact.y,119,.17,.84)

@@ -168,3 +168,69 @@ body.still *,body.still ::after,body.still ::before{animation:none!important;tra
  #story[data-episode="5"] #picture.drag{min-height:min(85vw,402px)}
 }
 @media(max-width:365px){#chapters b{font-size:11.6px}}
+
+/* The player's line is kept beside Moro's reply. */
+#page .my-words{
+ font-size:14px;line-height:1.47;color:#754729;text-align:right;
+ max-width:94%;margin-left:auto;padding:0 11px 1px 0;border-right:3px solid #da9944
+}
+#page:has(.my-words) .spoken{padding-top:0}
+.hands{display:flex;align-items:center;justify-content:center;gap:4px}
+#page .hands .action{width:65%;padding-inline:10px}
+#page .hands .soft{width:34%;padding-inline:0;font-size:14px}
+#page .thread{padding-inline:6px}
+.thread input{touch-action:pan-y;accent-color:#256397}
+#story:not(.movie) #picture.drag{min-height:min(85vw,402px)}
+#story:not(.movie) #picture.drag #stage{transition:none}
+#story[data-episode="6"] #stage[data-beat="try"]{object-position:50% 65%}
+#story:not(.movie) #picture.drag:active{cursor:grabbing}
+
+/* Projection room */
+body:has(#story.movie){background:#16151d;overflow:hidden}
+body #shell:has(#story.movie)>:is(header,nav,#notice){display:none}
+#story.movie{
+ --size:min(100vw,calc(100dvh - 224px),760px);
+ position:fixed;inset:0;min-height:0;z-index:10;flex-direction:column;
+ justify-content:center;align-items:center;overflow:auto;
+ background:radial-gradient(ellipse at 50% 40%,#403640,#15161f 76%);color:#fff1d3;
+ padding:max(env(safe-area-inset-top),14px) 0 max(env(safe-area-inset-bottom),12px)
+}
+#story.movie #picture{
+ position:relative;inset:auto;flex:0 0 auto;width:var(--size);height:var(--size);max-height:none;
+ mask:none;box-shadow:0 0 44px #efb1541a;background:#16151d
+}
+#story.movie #picture:before,#story.movie #picture:after{
+ content:'';display:block;position:absolute;left:0;width:100%;height:7px;
+ background:repeating-linear-gradient(90deg,transparent 0 8px,#cbaa7561 8px 19px,transparent 19px 26px)
+}
+#story.movie #picture:before{top:-17px}
+#story.movie #picture:after{bottom:-17px}
+#story.movie #picture{overflow:visible}
+#story.movie #stage{object-position:50% 50%}
+#story.movie #panel{
+ min-height:0;flex:0 0 auto;margin:0 auto;padding:35px 0 0;width:min(89%,450px)
+}
+#story.movie .topline,#story.movie #panel:before{display:none}
+#story.movie #page{text-align:center;gap:8px}
+.reel-title,.reel-controls button{display:flex;gap:6px;justify-content:center;align-items:center;color:#e3c999;font-size:14px}
+.reel-title svg,.reel-controls svg{width:16px;height:16px}
+.cut-title{font:bold 21px/1.5 var(--serif)}
+.reel-track{height:4px;border-radius:5px;position:relative;background:#ffffff32;overflow:hidden;margin:6px 0}
+.reel-track div{height:100%;background:#ffda83;transform-origin:left}
+.reel-track i{position:absolute;inset-block:0;background:#211f2d;width:3px}
+.reel-controls{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:5px}
+.reel-controls .pause{font-weight:bold;color:#462c20;background:var(--sun) center/100% 100% no-repeat}
+@media (orientation:landscape) and (max-height:530px){
+ #story.movie{--size:min(47vw,85dvh);flex-direction:row;gap:5%}
+ #story.movie #panel{width:43%;margin:0;padding:0}
+ .reel-controls svg{display:none}
+}
+
+.foot-track{position:relative;border-radius:14px;height:67px;background:#98633614;margin:12px auto}
+.foot-track:before{content:'';position:absolute;left:6%;right:6%;bottom:22px;border-top:2px dotted #b29168}
+.foot-track i{position:absolute;left:7%;bottom:22px;display:block;width:30px;height:16px;border-radius:78% 41% 53% 54%;background:#ec9c26;transform-origin:bottom center;box-shadow:inset 1px -3px #c36521}
+.foot-track i:before{content:'';position:absolute;left:5px;top:-12px;width:10px;height:19px;background:#ec9c26;border-radius:7px}
+.foot-track i+i{bottom:19px}
+.edit-thumb{width:40%;max-width:50%;aspect-ratio:1;border-radius:12px}
+#story:not(.movie):is([data-episode="4"],[data-episode="5"],[data-episode="6"]) #stage{object-position:32% 65%}
+#story:not(.movie)[data-episode="9"] #stage:is([data-beat=frame],[data-beat=reply],[data-beat=empty]){object-position:100% 65%}

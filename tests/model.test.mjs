@@ -19,7 +19,7 @@ test('All 18 stories have a complete spoken and quiet path, including separate c
 test('No automatic judgments or invented memories',()=>{
   assert(captionDifference('모로는 신발 앞까지 갔다.','나는 고작 신발 앞까지 갔다.'))
   for(const s of ['','나도 신발 앞까지 갔다.','고작이 무슨 뜻이야?'])assert(!captionDifference('모로는 신발 앞까지 갔다.',s))
-  for(const [k,word] of [[0,'귤을 보는 척'],[1,'그날 실'],[-1,'발자국']]){
+  for(const [k,word] of [[0,'정말로 귤만'],[1,'그날 실'],[-1,'발자국']]){
     assert(buildPages(chapters[16],0,{6:k}).some(p=>p.text.includes(word)))
   }
   assert.equal(buildPages(chapters[3],-1,{}).at(-1).text.includes('글씨 없는'),true)
