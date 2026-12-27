@@ -12,11 +12,8 @@ export function buildPages(e, answer, memory) {
     for(let line of chunks)pages.push({text:line.replace(/^@/gm,''),voice:line.startsWith('@'),part})
   })
   const n=e.n
-  let before=e.pre
-  if(n===4&&memory[3]===-1)before=before.replace(/^[^\n]+/,'나는 그릇 옆으로 몸을 낮춰요.\n모로와 눈높이가 같아질 때까지.')
-  if(n===12)return direct(n,[{part:'subtitles',text:'현관에서 돌아오는 장면에\n자막을 붙여요.'},{part:'ticket',text:'노란 가방에서 종이 한 귀퉁이가 삐져나와요.'},{part:'end',text:'모로가 연필을 내려놓고\n이번에는 자기가 귤을 보는 척해요.'}])
-  if(n===17)before=before.replace('그다음은 우리가 골라 둔 한 칸이에요.',memory[9]===0?'컵 손잡이 밑으로 그늘이 지나가요.':'그다음은 우리가 남겨 둔 한 칸이에요.')
-  paragraphs(before,'lead')
+  if(n===12)return direct(n,[{part:'subtitles',text:'현관에서 찍은 장면을 다시 봐요.'},{part:'ticket',text:'노란 가방에서 종이 한 귀퉁이가 삐져나와요.'},{part:'end',text:'모로가 내 쪽으로 연필을 밀어 줘요.\n“천천히요. 전 잠깐 저쪽 보고 있을게요.”'}])
+  paragraphs(e.pre,'lead')
   pages.at(-1).part='ask'
   const reply=e.choices[answer]?.[1]
   if(reply)pages.push({part:'response',voice:true,text:reply})
@@ -24,11 +21,18 @@ export function buildPages(e, answer, memory) {
   let after=e.post
   if(n===4&&answer===-1)after='모로가 글씨 없는 표를 접어요.\n접힌 선이 작은 길처럼 남아요.'
   if(n===17&&memory[6]!==0)after=after.split('\n\n')[0]+'\n\n'+(memory[6]===1?
-    '@“그날 실은 한 번도 안 당겼거든요.”\n@“근데 화면 끝에 저 실이 있는 게 자꾸 좋아요.”':
+    '@“그날 실 끝을 잡아 주셨잖아요.”\n@“한 번도 안 당겼는데, 저 실만 보면 마음이 놓여요.”':
     '@“저 조그만 점이 제 첫 발자국이에요. 놓칠 뻔했어요.”')
   paragraphs(after,'tail')
   pages.at(-1).part='end'
-  return direct(n,pages)
+  direct(n,pages)
+  // Use scene keys so editing a sentence cannot accidentally break a callback.
+  for(const v of e.variants??[]){
+    const choice=v.episode===n?answer:memory[v.episode]
+    if((choice??-1)===v.answer)pages.find(p=>p.beat===v.beat).text=v.text
+  }
+  if(n===17)for(const p of pages)p.cup=memory[9]===0
+  return pages
 }
 export function captionDifference(a,b){
   const clean=t=>t.replace(/[\s.。]/g,'')

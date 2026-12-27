@@ -30,6 +30,29 @@ async function test(){
  },{times:1})
  await p.goto(app);await p.waitForSelector('#page .action')
  await snap('start')
+ // Use separate saves to verify the image, not only the recollection text.
+ async function projection(choice){
+   await p.evaluate(answer=>{
+     localStorage.setItem('sori.moro.v1',JSON.stringify({
+       position:{n:17,i:2},entries:[],answers:{9:answer},preferences:{still:true,sound:false}
+     }))
+   },choice)
+   await p.reload()
+   await p.waitForSelector('#stage[data-beat="pause"]')
+   await snap(choice===0?'projected-cup':'projected-blank')
+   return p.evaluate(()=>{
+     const c=document.querySelector('#stage').getContext('2d')
+     const pixels=c.getImageData(680,300,170,110).data
+     let dark=0
+     for(let i=0;i<pixels.length;i+=4)if(pixels[i]<200)dark++
+     return dark
+   })
+ }
+ assert.ok(await projection(0)>1500,'the cup must be visible on the screen')
+ assert.equal(await projection(1),0,'blank frame should stay clear')
+ await p.evaluate(()=>localStorage.removeItem('sori.moro.v1'))
+ await p.reload();await p.waitForSelector('#page .action')
+ if(process.env.MORO_PROJECTION_ONLY){console.log('OK: cup and blank projected in episode 17');return}
  await p.evaluate(async()=>{await navigator.serviceWorker.ready})
  await click('한 방울, 톡')
  await p.waitForTimeout(1420)
@@ -72,9 +95,18 @@ async function test(){
   if(process.env.DEBUG_PAGES)console.log("page",n,i)
   let txt=await p.innerText('#page')
 
-  if(n===18&&txt.includes('우리 영화 다시 보기'))break
+  if(n===18&&txt.includes('우리 영화 다시 보기')){await snap('end');break}
+  if(n===17&&i===2)await snap('cup')
   if(i===0)await snap('ch'+n)
   if(n===2&&i===1||n===1&&i===4)await snap('speech'+n)
+  if(n===2&&i===1){
+    await click('가방 안을 들여다보기')
+    await click('짧은 연필');await check('일기를 좀 길게')
+    await click('손수건');await check('접었다 펴는')
+    await click('실 한 타래');await check('한쪽 끝은 여기')
+    await snap('bag');await click('가방 여미기');continue
+  }
+  if(n===2&&i===2){await p.waitForTimeout(1120);await snap('items')}
   if(n===5&&i===0){
     // Pull the painted pencil down the curve and back, using the same crop as the player.
     const box=await p.locator('#picture').boundingBox(),side=Math.max(box.width,box.height)
@@ -132,7 +164,7 @@ async function test(){
  assert.equal(full.watched.length,18)
  assert.equal(full.entries.length,0);assert.equal(full.back,'나도 그래도 돼')
  assert.equal(full.ticket,'가방은 내가 들게 <괜찮아>')
- await nav('daily');await click('다른 일 고르기')
+ await nav('daily');await snap('daily');await click('다른 일 고르기')
  await click('집 문밖에서 집 쪽을 돌아보기');await click('더 작게')
  await click('다음에 해 볼 때 정하기')
  await p.locator('#inside input').first().fill('지나갈 때')
@@ -143,7 +175,7 @@ async function test(){
  await click('기록장에 남기기');await check('복도에 사람이 있을까?');await snap('journal')
  await p.reload();await nav('journal');await check('아무도 없었어')
  await click('이 기록 지우기');await click('지우기');assert.equal((await state()).entries.length,0)
- await nav('camera');await p.waitForTimeout(980)
+ await nav('camera');await p.waitForTimeout(980);await snap('camera')
  await p.click('#use');await p.waitForFunction(()=>document.querySelector('#video').srcObject?.active)
  await p.waitForSelector('#kind:text("카메라")')
  await p.click('#back');await p.waitForFunction(()=>!document.querySelector('#video').srcObject)

@@ -7,6 +7,14 @@ for(const e of episodes){
  const [goal,act,scene,echo]=e.quest
  text+='\n## '+String(e.n).padStart(2,'0')+'화 · '+e.title+'\n\n'+e.act+'막 〈'+e.chapter+'〉\n\n'+blocks(e.pre)+'\n\n'
  for(const [a,b] of e.choices)text+='- **'+a+'** — '+b+'\n'
- text+='\n'+blocks(e.post)+'\n\n### '+goal+'\n\n'+act+'\n\n'+scene+'\n\n이어지는 장면 · '+echo+'\n'
+ text+='\n'+blocks(e.post)+'\n'
+ if(e.variants?.length){
+   text+='\n### 선택에 따라 달라지는 문장\n\n'
+   for(const v of e.variants){
+     const label=v.answer===-1?'말없이 곁에 있거나 선택 기록이 없을 때':episodes[v.episode-1].choices[v.answer][0]
+     text+='- **'+v.episode+'화 · '+label+'** — '+v.text.replaceAll('\n',' ')+'\n'
+   }
+ }
+ text+='\n### '+goal+'\n\n'+act+'\n\n'+scene+'\n\n이어지는 장면 · '+echo+'\n'
 }
 fs.writeFileSync(new URL('../docs/SCRIPT.md',import.meta.url),text)

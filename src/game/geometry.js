@@ -16,7 +16,7 @@ export function nearest(x,y){
  }
  return {position,distance:Math.sqrt(best)}
 }
-export function mapTouch(x,y,{left,top,width,height},anchor=.65){
+export function mapTouch(x,y,{left,top,width,height},anchor=.65,horizontal=.5){
  const side=Math.max(width,height)
- return [(x-left+(side-width)/2)*S/side,(y-top+(side-height)*anchor)*S/side]
+ return [(x-left+(side-width)*horizontal)*S/side,(y-top+(side-height)*anchor)*S/side]
 }

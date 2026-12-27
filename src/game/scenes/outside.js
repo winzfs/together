@@ -75,8 +75,8 @@ export function outside(env,frame){
  if(n===10||n===12){
    swoop((t+1)%8,1,still)
    const erase=['erase','crumbs'].includes(beat)
-   ticket(406,735,.81,-.18,n===10&&beat!=='tickets'?'바다':'')
-   ticket(722,773,.84,.14,n===10&&!erase&&beat!=='tickets'?'바다':'')
+   ticket(406,735,.81,-.18,n===10?'바다':'')
+   ticket(722,773,.84,.14,n===10&&!erase?'바다':'')
    if(erase)for(let i=0;i<12;i++)dot(689+i*13,814+Math.sin(i*2)*21+31*smooth(e),5,3,'#426d8d')
  }
  if(beat==='lens')pearl(741,888,46)

@@ -36,6 +36,21 @@ export function peek(env,e){
   })
   c.save();c.beginPath();c.ellipse(970,868,165,143,-.06,0,tau);c.clip();coverImage(art.orange);c.restore()
 }
+function layOut(env,frame){
+  const {c,art,dot}=env
+  const enter=frame.beat==='contents'
+  const items=[['thread',473,951,164,.12],['pencil',577,1028,192,.47],['cloth',740,975,205,.12]]
+  for(const [i,[key,x,y,w,angle]] of items.entries()){
+    const p=enter?smooth((frame.e-i*.29)/.46):1
+    if(p<=0||!art[key]?.naturalWidth)continue
+    c.save()
+    dot(x,y+w*.32,w*.41,w*.075,'rgba(73,32,17,'+.27*p+')')
+    c.translate(x,y-66*(1-p));c.rotate(angle-.18*(1-p))
+    c.globalAlpha=p
+    c.drawImage(art[key],-w/2,-w/2,w,w)
+    c.restore()
+  }
+}
 function edge(env,frame){
   const {actor,c,rings}=env
   const {t,beat,e,n,still}=frame
@@ -46,6 +61,7 @@ function edge(env,frame){
     right:true,shadow:false,swim:true,look:n===4?1:0,lean:n===4?-.2* smooth(e/.85):0,
     wave:beat==='pulse'?.55:0,hatTilt:beat==='shy'?.53:0
   }))
+  if(n===2&&!['leaf','bag'].includes(beat))layOut(env,frame)
   if(n===3)rings((t%5),392,783,147,.46,.71)
   if(beat==='shade'){
     c.fillStyle='#8d451639';c.beginPath();c.ellipse(mix(678,310,e/2),716,235,71,-.27,0,tau);c.fill()
@@ -105,9 +121,20 @@ function theatreLights(env,frame){
  const end=['hat','chair'].includes(beat)
  aboveRim(c,'orange',()=>actor(395,612+9*Math.sin(t*1.9),325,{hat:!end,shadow:false,swim:true,look:1,wave:beat==='touch'?.74:0}))
  if(n===17&&beat!=='night'){
-   c.save();c.translate(801,268);c.rotate(-.06)
+   c.save();c.translate(729,303);c.rotate(-.06)
    c.shadowColor='#fff7d5';c.shadowBlur=18;c.fillStyle='#ffefc3';c.fillRect(-15,-15,375,287)
-   c.shadowBlur=0;c.drawImage(art.orange,0,0,345,257);c.restore()
+   c.shadowBlur=0
+   // Freeze at the player's frame, including the choice to keep it blank.
+   const project=(img,x,y,w,h)=>{
+     if(!img.naturalWidth)return
+     const u=img.naturalWidth/S,v=img.naturalHeight/S
+     c.drawImage(img,x*u,y*v,w*u,h*v,0,0,345,257)
+   }
+   if(beat==='show'&&e<1.45){
+     const size=570-115*Math.min(2,Math.floor(e/.46))
+     project(art.orange,970-size/2,886-size*.37,size,size*.74)
+   }else if(frame.cup)project(art.table,690,380,552,414)
+   c.restore()
  }
  if(['tail','answer','hello','first','touch','knock'].includes(beat)){
     const a=beat==='tail'?smooth(e/.48):beat==='answer'?1-smooth(e/.15):0
@@ -120,6 +147,11 @@ function theatreLights(env,frame){
  if(end){
    const p=beat==='chair'?1:clip(e/1.12)
    leaf(mix(362,645,p),435+625*p-162*arc(p),.5*Math.sin(p*8),1.6)
+   if(beat==='chair'&&art.cloth?.naturalWidth){
+     const spread=smooth(e/.76)
+     c.save();c.translate(673,1048-100*(1-spread));c.rotate(-.2)
+     c.globalAlpha=spread;c.drawImage(art.cloth,-144,-94,288,188);c.restore()
+   }
  }
 }
 export function bowl(env,frame){

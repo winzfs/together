@@ -60,3 +60,27 @@ test('Pencil round trips at every slider value on landscape and portrait crops',
     }
  }
 })
+
+test('a choice is remembered only along the corresponding route',()=>{
+  const lines=(n,memory,answer=0)=>buildPages(script[n-1],answer,memory).map(p=>p.text).join(' ')
+  assert.match(lines(2,{1:0}),/의자/)
+  assert.doesNotMatch(lines(2,{1:1}),/의자/)
+  for(const memory of [{},{3:-1}])assert.doesNotMatch(lines(4,memory),/대답을 들은/)
+  assert.match(lines(6,{5:0}),/주머니/)
+  assert.match(lines(6,{5:1}),/연필/)
+  assert.doesNotMatch(lines(6,{5:-1}),/주머니|연필/)
+  assert.match(lines(16,{},1),/기억할게요/)
+  for(const answer of [-1,0,1,undefined]){
+    const pages=buildPages(script[16],0,{9:answer})
+    assert.equal(pages.every(p=>p.cup=== (answer===0)),true)
+    assert.match(pages[1].text,answer===0?/컵 손잡이/:/빈칸/)
+  }
+})
+test('panned paintings keep the touch aligned with the fish',()=>{
+  const rect={width:360,height:528,top:15,left:0}
+  for(const anchor of [.16,.63,.79,.88]){
+    const [x,y]=mapTouch(178,279,rect,.65,anchor)
+    assert.ok(Math.abs(x*528/1254-168*anchor-178)<1e-6)
+    assert.equal(y,627)
+  }
+})

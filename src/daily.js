@@ -1,3 +1,4 @@
+import {artIcon} from './game/illustrations.js'
 import {add,field,button,row,stack,details,panel,closePanel} from './ui.js'
 import {works,localDay,suggested} from './model.js'
 
@@ -6,7 +7,7 @@ export function daily(data,save,go,image,screen,artist){
   let index=intention?.index??suggested[data.position.n-1]??0
   const p=screen
   function draw(){
-    p.replaceChildren()
+    p.replaceChildren(artIcon(index<3?'orange':index<9?'leaf':'basket'))
     add(p,'span','내가 고르는 오늘의 장면','eyebrow')
     add(p,'h1','작은 걸음')
     const [name,task,hint]=works[index]
@@ -87,11 +88,12 @@ export function daily(data,save,go,image,screen,artist){
 }
 export function journal(data,save,go,screen,film,showTicket){
  const p=screen
+ p.append(artIcon('journal'))
  add(p,'span','나만 보는 기록','eyebrow')
  add(p,'h1','기록장')
  const list=add(p,'div','','list')
- row(list,'우리 영화 상영하기',film,'01')
- row(list,'돌아오는 표',showTicket,'02')
+ row(list,'우리 영화 상영하기',film).prepend(artIcon('board'))
+ row(list,'돌아오는 표',showTicket).prepend(artIcon('boat'))
  add(p,'h2','내가 남긴 날')
  if(!data.entries.length){
    add(p,'p','아직 비어 있어요. 작은 걸음에서 직접 남긴 장면이 여기에 모여요.','hint')

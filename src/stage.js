@@ -98,7 +98,7 @@ export function theatre(canvas,art,sound){
    show(n,page,answer,prefs,taps,interval){
      const id=[n,page.beat,page.text,answer,taps,interval].join('|')
      const same=scene?.id===id
-     scene={n,id,beat:page.beat,voice:page.voice,answer,still:prefs.still,taps,interval,
+     scene={n,id,cup:page.cup,beat:page.beat,voice:page.voice,answer,still:prefs.still,taps,interval,
        hits:taps===2?[.18,.18+interval]:[.18]}
      link=null;showing=true;film=null
      sound.room(background(n)==='park')

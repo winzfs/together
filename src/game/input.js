@@ -2,8 +2,11 @@ import {mapTouch,nearest} from './geometry.js'
 
 export function bindStage(picture,game,first){
  let pointer=null,last=0
- const point=ev=>mapTouch(ev.clientX,ev.clientY,picture.getBoundingClientRect(),
-   parseFloat(getComputedStyle(picture.querySelector('canvas')).objectPosition.split(' ')[1])/100 || .65)
+ const point=ev=>{
+   const canvas=picture.querySelector('canvas')
+   const [x,y]=getComputedStyle(canvas).objectPosition.split(' ').map(s=>parseFloat(s)/100)
+   return mapTouch(ev.clientX,ev.clientY,canvas.getBoundingClientRect(),y,x)
+ }
  function move(ev){
    if(ev.pointerId!==pointer)return
    const {position}=nearest(...point(ev))

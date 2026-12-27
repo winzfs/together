@@ -81,9 +81,9 @@ function settings(){
   button(box,'닫기',closePanel,'soft')
 }
 function contents(){
- const box=panel('두 번째 톡')
+ const box=panel('소리극장 · 두 번째 톡')
  box.className='reels'
- add(box,'p','어느 장면이든 먼저 읽어도 돼요. 실제 활동을 하지 않아도 마지막까지 볼 수 있어요.','hint')
+ add(box,'p','읽고 싶은 장면을 골라요. 이야기는 어디서든 이어갈 수 있어요.','hint')
  let list
  for(const ch of episodes){
    if(!list||ch.chapter!==list.dataset.chapter){
@@ -95,18 +95,20 @@ function contents(){
    thumb.src=art[background(ch.n)].src
    thumb.alt=''
    b.prepend(thumb)
+   if(state.watched.includes(ch.n))b.setAttribute('aria-description','읽은 이야기')
    if(state.watched.includes(ch.n))b.classList.add('read')
    if(ch.n===state.position.n)b.setAttribute('aria-current','step')
  }
 }
 function nav(){
  $('#index').prepend(artIcon('board'))
+ $('#index').append(icon('arrow'))
  labels=[['story','이야기','book'],['daily','작은 걸음','leaf'],['camera','사진 산책','camera'],['journal','기록장','journal']]
  for(const [key,text,ic] of labels){
    const b=button($('#nav'),text,()=>go(key),'');b.dataset.tab=key;b.prepend(artIcon(ic))
  }
  $('#settings').append(icon('settings'));$('#settings').onclick=settings
- $('#index').onclick=$('#chapters').onclick=contents
+ $('#index').onclick=contents
  $('#undo').append(icon('back'));$('#undo').onclick=()=>{
    if(!playing&&state.position.i>0)jump(state.position.n,state.position.i-1)
  }
@@ -156,25 +158,6 @@ function next(){
  save();render()
  if(n!==1||i>0)sound.cue('flip')
 }
-// Reserve the controls' actual height. Long text and large accessibility fonts can still scroll.
-function fit(){
- if(!state)return // fonts.ready and viewport changes can precede the episode fetch
- const picture=$('#picture')
- if(tab!=='story'||matchMedia('(min-width:865px)').matches){picture.style.removeProperty('--fit');return}
- page.classList.toggle('tight',page.querySelectorAll('button').length>2||!!page.querySelector('input,.long,.ticket'))
- const css=getComputedStyle($('#panel')),gap=parseFloat(getComputedStyle(page).rowGap)
- const content=Array.from(page.children).reduce((sum,a)=>sum+a.offsetHeight,0)+gap*Math.max(0,page.children.length-1)
- const frame=['marginTop','marginBottom','borderTopWidth','borderBottomWidth','paddingTop','paddingBottom']
-   .reduce((sum,prop)=>sum+parseFloat(css[prop]),0)
- const needed=frame+$('.topline').offsetHeight+content+5
- const available=window.innerHeight-$('#nav').offsetHeight-notice.offsetHeight-needed
- const zoom=state.position.n<=6?1.26:1.14
- picture.style.setProperty('--fit',Math.floor(Math.min(picture.clientWidth*zoom,window.innerHeight*.68,Math.max(210,available)))+'px')
-}
-new MutationObserver(fit).observe(page,{childList:true,subtree:true})
-document.fonts?.ready.then(fit)
-window.addEventListener('resize',fit)
-page.addEventListener('toggle',fit,true)
 function updateScene(showFrame=true){
  scene.classList.toggle('movie',playing)
  page.replaceChildren();page.focus({preventScroll:true})
@@ -188,16 +171,20 @@ function render(){
  let i=state.position.i
  if(!pages[i])state.position.i=i=0
  const v=pages[i]
+ if(scene.dataset.episode!==String(n)&&!state.preferences.still&&$('#stage').animate){
+   $('#stage').animate([{opacity:.3},{opacity:1}],{duration:410,easing:'ease-out'})
+ }
+ scene.dataset.episode=n
  updateScene()
  const chapters=$('#chapters')
- chapters.replaceChildren(artIcon('star'))
- add(chapters,'span',String(n).padStart(2,'0')+'화','number')
+ chapters.replaceChildren()
+ add(chapters,'span','제 '+n+' 화','number')
  add(chapters,'b',e.title)
  const steps=$('#steps')
  steps.replaceChildren()
  const total=pages.length+(n!==12&&!pages.some(p=>p.part==='response')&&state.answers[n]===undefined?1:0)
  steps.setAttribute('aria-label',(i+1)+' / '+total)
- add(steps,'span',(i+1)+' / '+total,'count')
+
  for(let k=0;k<total;k++)add(steps,'i','',k===i?'now':k<i?'past':'')
  $('#undo').disabled=i===0
  $('#picture').setAttribute('aria-label',n===1&&!i?'한 방울 떨어뜨리기':v.beat==='roll'?'연필을 끌어 보세요. 아래 조절 막대로도 움직일 수 있어요.':'모로에게 인사하기')
@@ -205,6 +192,7 @@ function render(){
  if(n===12&&i===0)return captions()
  if(n===12&&i===1)return offerTicket()
  say(page,v.text,v.voice)
+ if(n===1&&v.voice)page.querySelector('.speaker').textContent='물고기'
  const actions=add(page,'div','','acts')
  if(v.part==='ask'){options(e,actions);return}
  if(v.part==='end'){
@@ -234,23 +222,25 @@ function render(){
  if(n===18&&v.text==='톡.')ic='drop'
  const advance=button(actions,label,next,'action',ic)
  advance.dataset.advance='true'
- if(ic==='arrow'){
-   advance.querySelector('svg').remove()
-   advance.append(artIcon('star'))
- }
- if(actions.childElementCount===1&&!playing){
-   actions.classList.add('turn-page')
-   if(n!==1||i>1)actions.prepend(artIcon('boat'))
- }
+ if(actions.childElementCount===1)actions.classList.add('turn-page')
  if(n===1&&i===0)button(actions,'조용히 바라보기',()=>{state.preferences.sound=false;sync();next()},'soft','off')
  if(n===1&&i===1)button(actions,'한 번 더 보기',()=>stage.effect('rain'),'soft','back')
 }
 function bag(){
  const box=panel('모로의 가방')
- const stuff=[['실 한 타래','“다 풀면 저 귤까지 닿을까요?”'],['연필 한 토막','“들고 다닐 수 있을 만큼 짧아질 때까지 기다렸어요.”'],['손수건','“제일 많이 썼어요. 접었다 펴는 데요.”']]
+ box.className='inventory'
+ box.prepend(artIcon('satchel'))
+ const stuff=[['thread','실 한 타래','“다 풀면 저 귤까지 닿을까요? 한쪽 끝은 여기 묶어 둘래요.”'],['pencil','짧은 연필','“너무 길어서 가방에 안 들어갔어요. 그래서 매일 일기를 좀 길게 썼죠.”'],['cloth','손수건','“제일 많이 썼어요. 접었다 펴는 데요.”']]
  const p=add(box,'p','가방에서 꺼내 보고 싶은 걸 골라요.','ticket')
- const group=add(box,'div','','wrap')
- for(const [thing,line] of stuff)button(group,thing,()=>{p.textContent=line;sound.cue('paper')},'chip')
+ p.setAttribute('aria-live','polite')
+ const group=add(box,'div','','things')
+ for(const [key,thing,line] of stuff){
+   const b=button(group,thing,()=>{
+     p.textContent=line;sound.cue('paper')
+     for(const item of group.children)item.setAttribute('aria-pressed',item===b)
+   },'prop')
+   b.prepend(artIcon(key))
+ }
  button(box,'가방 여미기',()=>{closePanel();next()},'action')
 }
 function respond(n,k,label=''){
@@ -340,7 +330,7 @@ function rest(){
 function captions(fish){
  updateScene()
  const mine=!!fish
- say(page,mine?'이번엔 영화 속 내 차례예요.\n“여긴 뭐라고 쓸까요?”':'영화 속 두 사람이 현관까지 다녀왔어요.\n모로에게 자막 한 줄을 붙여요.')
+ say(page,mine?'같은 장면에 나도 있었어요.\n내 자막에는 뭐라고 쓸까요?':'현관에서 찍은 장면을 다시 봐요.\n모로의 장면에 어떤 자막을 붙일까요?')
  const actions=add(page,'div','','acts')
  function accept(t){if(!t.trim())return input.focus();mine?compare(fish,t.trim()):captions(t.trim())}
  const input=field(actions,mine?'내게 붙일 한 줄':'모로의 한 줄',mine?'나는…':'모로는…')
@@ -354,26 +344,26 @@ function compare(a,b){
  updateScene()
  const diff=captionDifference(a,b)
  add(page,'div',a+'\n'+b,'ticket')
- say(page,diff?'“이 두 글자, 제 쪽에도 붙여 볼까요?”':'“나란히 놓으니 한 장면에 우리 둘 다 나오네요.”',true)
+ say(page,diff?'“‘고작’은 왜 거기만 있어요? 제 쪽에도 붙여 볼까요?”':'“나란히 놓으니 한 장면에 우리 둘 다 나오네요.”',true)
  const acts=stack(page)
  if(diff){
    button(acts,'너한텐 그 말 붙이기 싫어',()=>{
     updateScene();add(page,'div',a+'\n'+b,'ticket')
-    say(page,'모로가 지우개를 가운데 놓아요.\n“그럼 여기 둘게요.”')
+    say(page,'모로가 지우개를 가운데 놓아요.\n“여기 둘게요. 쓰고 싶으실 때만요.”')
     const choices=stack(page)
     button(choices,'내 자막에서도 두 글자 지우기',()=>{sound.cue('paper');compare(a,'나는 신발 앞까지 갔다.')})
     button(choices,'그대로 둘게',next,'soft')
    })
    button(acts,'나한테는 달라',()=>{
-     updateScene();say(page,'“그렇구나. 그쪽 자막은 제가 손대지 않을게요.”',true)
-     button(page,'다음 장면',()=>jump(12,2),'action')
+     updateScene();say(page,'“그렇군요. 그럼 저도 이대로 읽을게요.”',true)
+     button(page,'다음 장면',next,'action')
    })
  }else button(acts,'이대로 두기',next,'action')
  button(acts,'다시 쓰기',()=>captions(a),'soft')
  button(acts,'접어 두기',next,'soft')
 }
 function offerTicket(){
- say(page,state.ticket?'“그날 적은 표요. 뒷면이 비었어요.\n한번 볼래요?”':'“여기 빈 표가 하나 있어요.\n배를 두 척 그려도 돼요?”',true)
+ say(page,state.ticket?'“그날 제게 해 주신 말, 여기 있어요. 표를 뒤집어 볼까요?”':'“여기 빈 표가 하나 있어요.\n배를 두 척 그려도 돼요?”',true)
  const a=stack(page)
  if(state.ticket)button(a,'그날 내 말, 다시 볼래',()=>ticketView(true),'action')
  button(a,state.ticket?'오늘은 펼치지 않을래':'모로에게 연필 건네기',next,state.ticket?'soft':'action')
@@ -406,7 +396,7 @@ function movieOptions(fromStory){
  add(box,'h3','귤 뒤 3초　·　발걸음 2초')
  add(box,'p','마지막 장면은 어떤 풍경이 좋을까요?','hint')
  const choose=add(box,'div','','wrap')
- let view=photo?'photo':state.view||(state.answers[9]===1?'blank':'table')
+ let view=photo?'photo':state.view||(state.answers[9]===0?'table':'blank')
  options.forEach(([k,name])=>{
   const b=button(choose,name,()=>{
    view=k
@@ -445,13 +435,17 @@ function movie(fromStory,short=false,view='table'){
 }
 async function boot(){
  const keys=['window','orange','door','park','table','moro','bench',...Array.from({length:6},(_,i)=>'moro-'+i)]
+ for(const [i,key] of ['satchel','thread','pencil','cloth'].entries()){
+   const img=art[key]=new Image()
+   img.src=asset('assets/ui/prop-'+i+'.webp')
+ }
  for(let key of keys){
   const img=art[key]=new Image()
   img.src=asset('assets/art/'+key+'.webp')
  }
  const data=await (await fetch('./src/episodes.json')).json()
  episodes=data
- episodes[3].choices.push(['연습','“이상하다. 그건 지금 좀 해 보고 싶어요. 저 연필로 먼저 해 봐도 돼요?”'],['높이','“네. 이쪽에선 그냥 집인데, 저쪽에선 벽이잖아요.”'],['내 말','“잠깐 옆에 앉아 있을래요?”'])
+ episodes[3].choices.push(['연습','“이상하다. 그건 지금 좀 해 보고 싶어요. 저 연필로 먼저 해 봐도 돼요?”'],['높이','“네. 이쪽에선 그냥 집인데, 저쪽에선 벽이잖아요.”'],['내 말','“잠깐만요. 그 말, 물속으로 들어가기 전에 한 번만 더 생각할래요.”'])
  state=load();sync();warning()
  await Promise.all(Object.values(art).map(a=>a.decode().catch(()=>{assetError=true;warning()})))
  stage=theatre($('#stage'),art,sound)
